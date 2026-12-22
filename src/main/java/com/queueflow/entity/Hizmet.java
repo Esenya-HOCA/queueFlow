@@ -12,6 +12,7 @@ public class Hizmet extends TemelVarlik {
     @Column(name = "description", columnDefinition = "text") private String aciklama;
     @Column(name = "duration_minutes", nullable = false) private int sureDakika;
     @Column(name = "price", nullable = false, precision = 12, scale = 2) private BigDecimal ucret;
+    @org.hibernate.annotations.JdbcTypeCode(java.sql.Types.CHAR)
     @Column(name = "currency", nullable = false, length = 3) private String paraBirimi;
     @Column(name = "active", nullable = false) private boolean aktif = true;
     protected Hizmet() { }

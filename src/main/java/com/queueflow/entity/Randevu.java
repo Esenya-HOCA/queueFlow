@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "appointments", indexes = @Index(ad = "ix_appointments_employee_period", columnList = "employee_id, starts_at, ends_at"))
+@Table(name = "appointments", indexes = @Index(name = "ix_appointments_employee_period", columnList = "employee_id, starts_at, ends_at"))
 public class Randevu extends TemelVarlik {
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "customer_id", nullable = false) private Kullanici musteri;
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "business_id", nullable = false) private Isletme isletme;

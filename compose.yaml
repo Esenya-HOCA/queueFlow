@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: kuyrukakisi-postgres
+    environment:
+      POSTGRES_DB: kuyrukakisi
+      POSTGRES_USER: kuyrukakisi
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-kuyrukakisi}
+    ports:
+      - "5432:5432"
+    volumes:
+      - kuyrukakisi-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kuyrukakisi -d kuyrukakisi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  kuyrukakisi-postgres-data:
+

@@ -15,7 +15,7 @@ public class GenelHataYakalayicisi {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiHataYaniti> dogrulamaHatasiniYakala(MethodArgumentNotValidException hata, HttpServletRequest httpIstek) {
         String mesaj = hata.getBindingResult().getFieldErrors().stream()
-                .map(hata -> hata.getField() + ": " + hata.getDefaultMessage())
+                .map(alan -> alan.getField() + ": " + alan.getDefaultMessage())
                 .findFirst().orElse("İstek doğrulaması başarısız");
         return yanitOlustur(HttpStatus.BAD_REQUEST, "DOGRULAMA_BASARISIZ", mesaj, httpIstek);
     }

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QueueFlow | Randevu takvimi</title>
+  <style>
+    body { font-family: system-ui,sans-serif; background:#f1f5f9; color:#17283a; margin:0 }
+    main { max-width:760px; margin:3rem auto; padding:1.5rem }
+    section { background:white; padding:1.5rem; border-radius:12px; margin:1rem 0 }
+    button,select { font:inherit; padding:.65rem; border-radius:6px; border:1px solid #94a3b8 }
+    button { background:#155e75; color:white; cursor:pointer }
+    li { padding:.65rem 0; display:flex; gap:1rem; align-items:center; justify-content:space-between }
+  </style>
+</head>
+<body><main>
+  <h1>QueueFlow</h1>
+  <p>Otomasyon için örnek randevu takvimi · İstanbul saati</p>
+  <p role="status" th:if="${mesaj}" th:text="${mesaj}"></p>
+  <section>
+    <h2>Randevu oluştur</h2>
+    <p>30 dakikalık örnek hizmet</p>
+    <form th:action="@{/calendar/book}" method="post">
+      <label for="slot">Uygun saat</label>
+      <select id="slot" name="baslangic" required>
+        <option th:each="s : ${oneriler}" th:value="${s.deger}" th:text="${s.etiket}"></option>
+      </select>
+      <button id="book" type="submit" th:disabled="${#lists.isEmpty(oneriler)}">Randevu al</button>
+    </form>
+  </section>
+  <section>
+    <h2>Randevular</h2>
+    <p th:if="${#lists.isEmpty(kayitlar)}">Henüz randevu yok.</p>
+    <ul id="bookings">
+      <li th:each="k : ${kayitlar}">
+        <span th:text="${k.zaman + ' · ' + k.durum}"></span>
+        <form th:if="${k.durum == 'CONFIRMED'}" th:action="@{/calendar/{id}/cancel(id=${k.id})}" method="post">
+          <button class="cancel" type="submit">İptal et</button>
+        </form>
+      </li>
+    </ul>
+  </section>
+</main></body></html>

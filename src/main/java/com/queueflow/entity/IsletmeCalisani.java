@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "business_employees", uniqueConstraints = @UniqueConstraint(ad = "uq_business_employee", columnNames = {"business_id", "user_id"}))
+@Table(name = "business_employees", uniqueConstraints = @UniqueConstraint(name = "uq_business_employee", columnNames = {"business_id", "user_id"}))
 public class IsletmeCalisani extends TemelVarlik {
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "business_id", nullable = false) private Isletme isletme;
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "user_id", nullable = false) private Kullanici kullanici;
