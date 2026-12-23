@@ -29,18 +29,34 @@ Entegrasyon testleri kalıcılığı, iptali ve eşzamanlı rezervasyonu doğrul
 
 Ajan zorunlu iş kuralı senaryolarını çalıştırır. Ollama sağlanırsa ek sınır durumlarını model seçer. Model seçimi tanımlı senaryo kimlikleriyle sınırlıdır. `OLLAMA_URL` ve isteğe bağlı `OLLAMA_MODEL` ortam değişkenlerini ayarlayın. Varsayılan model `qwen2.5:0.5b` olur. `REQUIRE_LLM=true` model bağlantısı başarısız olduğunda aşamayı başarısız kılar. Model olmadan yerel katalog çalışır. Sonuç Markdown olarak yazılır.
 
-## CI/CD ve test dağıtımı
+## Jenkins CI/CD ve test dağıtımı
 
-`.github/workflows/ci-cd.yml` push ve pull request olaylarında paketleme ve birim testleri, PostgreSQL entegrasyonu, Selenium ve Ollama ajanı aşamalarını sırayla çalıştırır. Raporlar Actions artefact'larına yüklenir. Başarısız aşama sonraki aşamaları durdurur. `main` dalına push sonrasında Docker Compose ile geçici test ortamı oluşturulur, sayfa yanıtı kontrol edilir ve ortam kapatılır.
+Ana otomasyon dosyası `Jenkinsfile` olur. GitHub Actions akışı yalnız elle çalıştırılabilir.
 
-Yerel paketlemeden sonra aynı test ortamı
+Jenkins, kodu alır ve Maven ile paketler. Ardından JUnit, PostgreSQL entegrasyon testleri, Selenium ve Ollama test ajanı çalışır. Bir aşama başarısız olursa sonraki aşamalar çalışmaz. `main` dalında tüm testler geçerse Docker imajı oluşturulur ve geçici test ortamı açılır. Takvim yanıtı kontrol edildikten sonra bu çalıştırmaya ait konteynerler kapatılır. Raporlar Jenkins üzerinde arşivlenir.
+
+### Jenkins kurulumu
+
+1. Jenkins üzerinde Pipeline, Git ve JUnit eklentilerini kullanın.
+2. `queueflow` etiketli bir Linux çalıştırıcısı hazırlayın. Çalıştırıcıda JDK 17, Maven, Docker CLI ve çalışan Docker hizmeti, Chrome, curl ve sha256sum bulunmalıdır. Docker'ın yayımladığı yerel portlar çalıştırıcıdan erişilebilir olmalıdır.
+3. Pipeline işi oluşturun. Pipeline script from SCM seçeneğinde Git deposunu, dalı ve `Jenkinsfile` yolunu belirtin.
+4. İlk çalıştırmayı başlatın. Sonraki değişiklikler SCM yoklamasıyla algılanır.
+
+Jenkins için ayrı bir çalışma dizini kullanın. PostgreSQL ve Ollama konteynerleri test sırasında oluşturulur. İlk çalıştırma model ve Docker imajlarını indirebilir. Yerel model için yeterli disk ve bellek gerekir.
+### Jenkins'i Docker ile başlatma
 
 ```powershell
-docker compose -f compose.ci.yaml up -d --build
-docker compose -f compose.ci.yaml down
+docker compose -f compose.jenkins.yaml up -d
+docker compose -f compose.jenkins.yaml ps
 ```
 
-ile çalıştırılabilir. GitHub Actions için uzak üretim ortamı tanımlanmamıştır.
+Jenkins arayüzü `http://localhost:8081` adresinde açılır. Portu değiştirmek için `JENKINS_HTTP_PORT` ortam değişkenini kullanın. Jenkins verileri `jenkins-home` adlı Docker volume içinde kalır.
+
+```powershell
+docker compose -f compose.jenkins.yaml down
+```
+
+Jenkins denetleyicisi bu Compose dosyasıyla başlar. Pipeline için yukarıda belirtilen `queueflow` etiketli Linux çalıştırıcısı ayrıca gerekir. Docker hizmeti ve Maven/Chrome araçları bu çalıştırıcıdan kullanılmalıdır.
 
 ## Mevcut kapsam
 

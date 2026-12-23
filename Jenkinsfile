@@ -1,0 +1,124 @@
+pipeline {
+    agent { label 'queueflow' }
+
+    options {
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+    }
+
+    triggers {
+        pollSCM('H/5 * * * *')
+    }
+
+    stages {
+        stage('Kodu al') {
+            steps {
+                checkout scm
+                sh 'java -version && mvn -version && docker version'
+                script {
+                    env.QF_KEY = sh(script: 'printf %s "$BUILD_TAG" | sha256sum | cut -c1-16', returnStdout: true).trim()
+                    env.QF_IMAGE = 'queueflow-ci:' + env.QF_KEY
+                }
+            }
+        }
+        stage('Derleme ve birim testleri') {
+            steps {
+                sh 'mvn -B -ntp clean package'
+            }
+        }
+        stage('PostgreSQL ortamı') {
+            steps {
+                script {
+                    env.QF_NETWORK = sh(script: 'docker network create "queueflow-$QF_KEY"', returnStdout: true).trim()
+                    env.QF_PG = sh(script: '''
+                        docker run -d --network "$QF_NETWORK" --network-alias postgres \
+                          -p 127.0.0.1::5432 -e POSTGRES_DB=kuyrukakisi \
+                          -e POSTGRES_USER=kuyrukakisi -e POSTGRES_PASSWORD=kuyrukakisi postgres:17-alpine
+                    ''', returnStdout: true).trim()
+                    def port = sh(script: 'docker port "$QF_PG" 5432/tcp | cut -d: -f2', returnStdout: true).trim()
+                    env.DB_URL = 'jdbc:postgresql://127.0.0.1:' + port + '/kuyrukakisi'
+                    env.DB_USERNAME = 'kuyrukakisi'
+                    env.DB_PASSWORD = 'kuyrukakisi'
+                }
+                sh '''
+                    for i in $(seq 1 60); do
+                        if docker exec "$QF_PG" pg_isready -U kuyrukakisi -d kuyrukakisi; then exit 0; fi
+                        sleep 2
+                    done
+                    exit 1
+                '''
+            }
+        }
+        stage('Entegrasyon testleri') {
+            steps {
+                sh 'mvn -B -ntp "-Dtest=*IT" test'
+            }
+        }
+        stage('Selenium E2E') {
+            steps {
+                sh 'mvn -B -ntp "-Dtest=*E2E" test'
+            }
+        }
+        stage('Yapay zekâ test ajanı') {
+            steps {
+                script {
+                    env.QF_OLLAMA = sh(script: 'docker run -d -p 127.0.0.1::11434 ollama/ollama:0.5.7', returnStdout: true).trim()
+                    def port = sh(script: 'docker port "$QF_OLLAMA" 11434/tcp | cut -d: -f2', returnStdout: true).trim()
+                    env.OLLAMA_URL = 'http://127.0.0.1:' + port
+                    env.OLLAMA_MODEL = 'qwen2.5:0.5b'
+                    env.REQUIRE_LLM = 'true'
+                }
+                sh '''
+                    for i in $(seq 1 60); do
+                        if curl -fsS "$OLLAMA_URL/api/tags" >/dev/null; then break; fi
+                        sleep 2
+                    done
+                    docker exec "$QF_OLLAMA" ollama pull "$OLLAMA_MODEL"
+                    java -cp target/classes com.queueflow.agent.TestAjani target/ai-report.md
+                '''
+            }
+        }
+        stage('Docker paketleme ve test dağıtımı') {
+            when {
+                expression {
+                    env.BRANCH_NAME == 'main' || env.GIT_BRANCH == 'origin/main' || env.GIT_BRANCH == 'main'
+                }
+            }
+            steps {
+                sh 'docker build -t "$QF_IMAGE" .'
+                script {
+                    env.QF_IMAGE_BUILT = 'true'
+                    env.QF_APP = sh(script: '''
+                        docker run -d --network "$QF_NETWORK" -p 127.0.0.1::8080 \
+                          -e DB_URL=jdbc:postgresql://postgres:5432/kuyrukakisi \
+                          -e DB_USERNAME=kuyrukakisi -e DB_PASSWORD=kuyrukakisi "$QF_IMAGE"
+                    ''', returnStdout: true).trim()
+                    def port = sh(script: 'docker port "$QF_APP" 8080/tcp | cut -d: -f2', returnStdout: true).trim()
+                    env.QF_APP_URL = 'http://127.0.0.1:' + port
+                }
+                sh '''
+                    for i in $(seq 1 60); do
+                        if curl -fsSL "$QF_APP_URL/calendar" | grep -q QueueFlow; then exit 0; fi
+                        sleep 3
+                    done
+                    docker logs "$QF_APP"
+                    exit 1
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                if (env.QF_APP) { sh 'docker rm -f "$QF_APP" || true' }
+                if (env.QF_OLLAMA) { sh 'docker rm -f "$QF_OLLAMA" || true' }
+                if (env.QF_PG) { sh 'docker rm -f "$QF_PG" || true' }
+                if (env.QF_NETWORK) { sh 'docker network rm "$QF_NETWORK" || true' }
+                if (env.QF_IMAGE_BUILT == 'true') { sh 'docker image rm "$QF_IMAGE" || true' }
+            }
+            junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
+            archiveArtifacts allowEmptyArchive: true, artifacts: 'target/queueflow-0.0.1-SNAPSHOT.jar,target/ai-report.md,target/e2e-hata.png,target/surefire-reports/**'
+        }
+    }
+}
