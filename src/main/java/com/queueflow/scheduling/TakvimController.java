@@ -21,11 +21,11 @@ public class TakvimController {
         model.addAttribute("oneriler", takvim.oneriler().stream()
             .map(t -> new Secenek(t.toString(), bicim.format(t))).toList());
         model.addAttribute("kayitlar", takvim.listele().stream()
-            .map(k -> new Gorunum(k.id(), bicim.format(k.baslangic()), k.durum())).toList());
+            .map(k -> new Gorunum(k.id(), bicim.format(k.baslangic()), k.durum(), k.baslangic())).toList());
         return "calendar";
     }
     public record Secenek(String deger, String etiket) {}
-    public record Gorunum(UUID id, String zaman, String durum) {}
+    public record Gorunum(UUID id, String zaman, String durum, Instant baslangic) {}
 
     @PostMapping("/calendar/book")
     public String ayir(@RequestParam String baslangic, RedirectAttributes mesaj) {

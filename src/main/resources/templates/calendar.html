@@ -32,7 +32,7 @@
     <h2>Randevular</h2>
     <p th:if="${#lists.isEmpty(kayitlar)}">Henüz randevu yok.</p>
     <ul id="bookings">
-      <li th:each="k : ${kayitlar}">
+      <li th:each="k : ${kayitlar}" th:attr="data-booking-id=${k.id},data-start=${k.baslangic},data-status=${k.durum}">
         <span th:text="${k.zaman + ' · ' + k.durum}"></span>
         <form th:if="${k.durum == 'CONFIRMED'}" th:action="@{/calendar/{id}/cancel(id=${k.id})}" method="post">
           <button class="cancel" type="submit">İptal et</button>

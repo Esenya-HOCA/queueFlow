@@ -1,5 +1,5 @@
 pipeline {
-    agent { label 'queueflow' }
+    agent any
 
     options {
         skipDefaultCheckout(true)
