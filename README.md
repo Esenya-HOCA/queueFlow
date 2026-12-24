@@ -25,6 +25,14 @@ mvn spring-boot:run
 
 Entegrasyon testleri kalıcılığı, iptali ve eşzamanlı rezervasyonu doğrular. Selenium örnek takvimde rezervasyon ve iptal akışını çalıştırır. Maven raporları `target/surefire-reports/` altındadır.
 
+## JaCoCo kod kapsama raporu
+
+`mvn -B -ntp verify` birim testlerini çalıştırır ve HTML, XML ve CSV raporlarını `target/site/jacoco/` altında oluşturur. HTML raporu `target/site/jacoco/index.html` dosyasından açılır.
+
+Jenkins, birim, entegrasyon ve E2E testlerinin kapsama verilerini `target/jacoco.exec` dosyasında biriktirir. JaCoCo aşaması birleşik raporu oluşturur ve Jenkins rapor dosyalarını arşivler. Yerelde aynı raporu testlerden sonra `mvn -B -ntp jacoco:report` ile oluşturabilirsiniz.
+
+Şimdilik zorunlu bir kapsama yüzdesi uygulanmıyor.
+
 ## AI test ajanı
 
 Ajan zorunlu iş kuralı senaryolarını çalıştırır. Ollama sağlanırsa ek sınır durumlarını model seçer. Model seçimi tanımlı senaryo kimlikleriyle sınırlıdır. `OLLAMA_URL` ve isteğe bağlı `OLLAMA_MODEL` ortam değişkenlerini ayarlayın. Varsayılan model `qwen2.5:0.5b` olur. `REQUIRE_LLM=true` model bağlantısı başarısız olduğunda aşamayı başarısız kılar. Model olmadan yerel katalog çalışır. Sonuç Markdown olarak yazılır.

@@ -23,7 +23,7 @@ pipeline {
         }
         stage('Derleme ve birim testleri') {
             steps {
-                sh 'mvn -B -ntp clean package'
+                sh 'mvn -B -ntp clean verify'
             }
         }
         stage('PostgreSQL ortamı') {
@@ -57,6 +57,12 @@ pipeline {
         stage('Selenium E2E') {
             steps {
                 sh 'mvn -B -ntp "-Dtest=*E2E" test'
+            }
+        }
+        stage('JaCoCo kapsama raporu') {
+            steps {
+                sh 'mvn -B -ntp jacoco:report'
+                script { env.QF_JACOCO_REPORT = 'true' }
             }
         }
         stage('Yapay zekâ test ajanı') {
@@ -111,6 +117,10 @@ pipeline {
     post {
         always {
             script {
+                if (fileExists('target/jacoco.exec') && env.QF_JACOCO_REPORT != 'true') {
+                    def sonuc = sh(script: 'mvn -B -ntp jacoco:report', returnStatus: true)
+                    if (sonuc != 0) { echo 'JaCoCo raporu oluşturulamadı.' }
+                }
                 if (env.QF_APP) { sh 'docker rm -f "$QF_APP" || true' }
                 if (env.QF_OLLAMA) { sh 'docker rm -f "$QF_OLLAMA" || true' }
                 if (env.QF_PG) { sh 'docker rm -f "$QF_PG" || true' }
@@ -118,7 +128,7 @@ pipeline {
                 if (env.QF_IMAGE_BUILT == 'true') { sh 'docker image rm "$QF_IMAGE" || true' }
             }
             junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
-            archiveArtifacts allowEmptyArchive: true, artifacts: 'target/queueflow-0.0.1-SNAPSHOT.jar,target/ai-report.md,target/e2e-hata.png,target/surefire-reports/**'
+            archiveArtifacts allowEmptyArchive: true, artifacts: 'target/queueflow-0.0.1-SNAPSHOT.jar,target/ai-report.md,target/e2e-hata.png,target/surefire-reports/**,target/site/jacoco/**,target/jacoco.exec'
         }
     }
 }
