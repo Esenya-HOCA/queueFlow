@@ -36,8 +36,8 @@ pipeline {
                           -p 127.0.0.1::5432 -e POSTGRES_DB=kuyrukakisi \
                           -e POSTGRES_USER=kuyrukakisi -e POSTGRES_PASSWORD=kuyrukakisi postgres:17-alpine
                     ''', returnStdout: true).trim()
-                    def port = sh(script: 'docker port "$QF_PG" 5432/tcp | cut -d: -f2', returnStdout: true).trim()
-                    env.DB_URL = 'jdbc:postgresql://127.0.0.1:' + port + '/kuyrukakisi'
+                    sh 'docker network connect "$QF_NETWORK" queueflow-agent'
+                    env.DB_URL = 'jdbc:postgresql://postgres:5432/kuyrukakisi'
                     env.DB_USERNAME = 'kuyrukakisi'
                     env.DB_PASSWORD = 'kuyrukakisi'
                 }
@@ -125,7 +125,10 @@ pipeline {
                 if (env.QF_APP) { sh 'docker rm -f "$QF_APP" || true' }
                 if (env.QF_OLLAMA) { sh 'docker rm -f "$QF_OLLAMA" || true' }
                 if (env.QF_PG) { sh 'docker rm -f "$QF_PG" || true' }
-                if (env.QF_NETWORK) { sh 'docker network rm "$QF_NETWORK" || true' }
+                if (env.QF_NETWORK) {
+                    sh 'docker network disconnect "$QF_NETWORK" queueflow-agent || true'
+                    sh 'docker network rm "$QF_NETWORK" || true'
+                }
                 if (env.QF_IMAGE_BUILT == 'true') { sh 'docker image rm "$QF_IMAGE" || true' }
             }
             junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
