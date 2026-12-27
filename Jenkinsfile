@@ -19,10 +19,7 @@ pipeline {
                     env.QF_KEY = sh(script: 'printf %s "$BUILD_TAG" | sha256sum | cut -c1-16', returnStdout: true).trim()
                     env.QF_IMAGE = 'queueflow-ci:' + env.QF_KEY
                 }
-                script {
-                    env.QF_KEY = sh(script: 'printf %s "$BUILD_TAG" | sha256sum | cut -c1-16', returnStdout: true).trim()
-                    env.QF_IMAGE = 'queueflow-ci:' + env.QF_KEY
-                }
+
             }
         }
         stage('Derleme ve birim testleri') {
