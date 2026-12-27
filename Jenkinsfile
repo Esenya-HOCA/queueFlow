@@ -57,7 +57,7 @@ pipeline {
         }
         stage('Selenium E2E') {
             steps {
-                sh 'mvn -B -ntp "-Dtest=*E2E" test'
+                sh 'mvn -B -ntp "-Dtest=*E2E" -Dqf.chrome.noSandbox=true test'
             }
         }
         stage('JaCoCo kapsama raporu') {

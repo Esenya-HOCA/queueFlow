@@ -11,7 +11,9 @@ import org.springframework.security.web.SecurityFilterChain;
 public class GuvenlikYapilandirmasi {
     @Bean
     SecurityFilterChain guvenlikFiltreZinciri(HttpSecurity http) throws Exception {
-        return http.authorizeHttpRequests(auth -> auth.anyRequest().denyAll()).build();
+        return http.authorizeHttpRequests(auth -> auth
+            .requestMatchers("/calendar", "/calendar/book", "/calendar/*/cancel").permitAll()
+            .anyRequest().denyAll()).build();
     }
 
     @Bean

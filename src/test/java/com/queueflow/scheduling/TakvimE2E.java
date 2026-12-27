@@ -21,6 +21,7 @@ class TakvimE2E {
     @Test void tarayicidanRandevuOlusturulurVeIptalEdilir() {
         var options = new ChromeOptions();
         options.addArguments("--headless=new", "--disable-dev-shm-usage");
+        if (Boolean.getBoolean("qf.chrome.noSandbox")) options.addArguments("--no-sandbox");
         WebDriver browser = new ChromeDriver(options);
         UUID olusturulanId = null;
         try {
