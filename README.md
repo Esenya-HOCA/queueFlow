@@ -46,7 +46,7 @@ Jenkins, kodu alır ve Maven ile paketler. Ardından JUnit, PostgreSQL entegrasy
 ### Jenkins kurulumu
 
 1. Jenkins üzerinde Pipeline, Git ve JUnit eklentilerini kullanın.
-2. `queueflow` etiketli bir Linux çalıştırıcısı hazırlayın. Çalıştırıcıda JDK 17, Maven, Docker CLI ve çalışan Docker hizmeti, Chrome, curl ve sha256sum bulunmalıdır. Docker'ın yayımladığı yerel portlar çalıştırıcıdan erişilebilir olmalıdır.
+2. Pipeline şu anda `agent any` kullanır. Çalıştırıcıda Java, Maven, Docker CLI, çalışan Docker motoruna erişim, Chromium, curl ve sha256sum gerekir. Docker portları da çalıştırıcıdan erişilebilir olmalıdır. `Dockerfile.jenkins` Java, Maven, Chromium ve Docker CLI içeren Jenkins imajını oluşturur. Docker motoruna erişim ayrıca sağlanmalıdır.
 3. Pipeline işi oluşturun. Pipeline script from SCM seçeneğinde Git deposunu, dalı ve `Jenkinsfile` yolunu belirtin.
 4. İlk çalıştırmayı başlatın. Sonraki değişiklikler SCM yoklamasıyla algılanır.
 

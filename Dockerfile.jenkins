@@ -1,0 +1,11 @@
+FROM docker:27.5-cli AS docker_tools
+FROM jenkins/jenkins:2.580.3-lts-jdk21
+
+USER root
+RUN apt-get -o Acquire::Retries=0 update \
+    && apt-get -o Acquire::Retries=0 install -y --no-install-recommends maven chromium chromium-driver \
+    && ln -s /usr/bin/chromium /usr/local/bin/google-chrome \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=docker_tools /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=docker_tools /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/local/libexec/docker/cli-plugins/docker-buildx
+USER jenkins

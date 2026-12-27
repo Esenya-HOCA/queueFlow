@@ -14,7 +14,11 @@ pipeline {
         stage('Kodu al') {
             steps {
                 checkout scm
-                sh 'java -version && mvn -version && docker version'
+                sh 'java -version && mvn -version && google-chrome --version && docker version'
+                script {
+                    env.QF_KEY = sh(script: 'printf %s "$BUILD_TAG" | sha256sum | cut -c1-16', returnStdout: true).trim()
+                    env.QF_IMAGE = 'queueflow-ci:' + env.QF_KEY
+                }
                 script {
                     env.QF_KEY = sh(script: 'printf %s "$BUILD_TAG" | sha256sum | cut -c1-16', returnStdout: true).trim()
                     env.QF_IMAGE = 'queueflow-ci:' + env.QF_KEY
