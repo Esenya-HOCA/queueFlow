@@ -82,7 +82,15 @@ pipeline {
                     done
                     if [ "$hazir" != true ]; then docker logs "$QF_OLLAMA"; exit 1; fi
                     docker exec "$QF_OLLAMA" ollama pull "$OLLAMA_MODEL"
-                    java -cp target/classes com.queueflow.agent.TestAjani target/ai-report.md
+                    echo "Ollama modeli belleğe yükleniyor."
+                    curl -fsS --max-time 600 "$OLLAMA_URL/api/generate" \
+                      -H 'Content-Type: application/json' \
+                      -d "$(printf '{"model":"%s","stream":false,"keep_alive":"10m","prompt":"Reply OK","options":{"num_predict":8}}' "$OLLAMA_MODEL")" \
+                      >/dev/null || { docker logs "$QF_OLLAMA"; exit 1; }
+                    java -cp target/classes com.queueflow.agent.TestAjani target/ai-report.md || {
+                        docker logs "$QF_OLLAMA"
+                        exit 1
+                    }
                 '''
             }
         }
