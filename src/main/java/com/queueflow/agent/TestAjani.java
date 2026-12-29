@@ -68,9 +68,15 @@ public class TestAjani {
     }
     private static String askModel(String url, String model) throws Exception {
         if (!model.matches("[a-zA-Z0-9._:/-]+")) throw new IllegalArgumentException("Model adı geçersiz");
+        String schema = "{\"type\":\"object\",\"properties\":{" +
+            "\"priority\":{\"type\":\"string\",\"enum\":[\"ADJACENT\",\"CLOSING\",\"AFTER_CLOSE\"]}," +
+            "\"additional\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"ADJACENT\",\"CLOSING\",\"AFTER_CLOSE\"]}}" +
+            "},\"required\":[\"priority\"]}";
         String body = "{\"model\":\"" + model + "\",\"stream\":false," +
-            "\"options\":{\"temperature\":0,\"num_predict\":32},\"prompt\":\"" +
-            "Choose additional appointment test cases to prioritize. Reply with IDs only from: ADJACENT CLOSING AFTER_CLOSE.\"}";
+            "\"format\":" + schema + "," +
+            "\"options\":{\"temperature\":0,\"num_predict\":128},\"prompt\":\"" +
+            "Select appointment boundary test cases to prioritize from: ADJACENT, CLOSING, AFTER_CLOSE. " +
+            "Return JSON with required priority and optional additional array.\"}";
         var request = HttpRequest.newBuilder(URI.create(url + "/api/generate"))
             .timeout(Duration.ofSeconds(180)).header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body)).build();

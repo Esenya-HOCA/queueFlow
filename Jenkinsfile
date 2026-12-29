@@ -88,7 +88,10 @@ pipeline {
                       -d "$(printf '{"model":"%s","stream":false,"keep_alive":"10m","prompt":"Reply OK","options":{"num_predict":8}}' "$OLLAMA_MODEL")" \
                       >/dev/null || { docker logs "$QF_OLLAMA"; exit 1; }
                     java -cp target/classes com.queueflow.agent.TestAjani target/ai-report.md || {
-                        docker logs "$QF_OLLAMA"
+                        echo "=== Ollama son log satırları ==="
+                        docker logs --tail 40 "$QF_OLLAMA"
+                        echo "=== AI raporu ==="
+                        if [ -f target/ai-report.md ]; then cat target/ai-report.md; fi
                         exit 1
                     }
                 '''
