@@ -62,6 +62,7 @@ public class TestAjani {
                 cases.addAll(selected);
                 mode = "Ollama destekli ek senaryo seçimi";
             } catch (Exception e) {
+                System.err.println("Ollama isteği başarısız: " + e.getClass().getSimpleName() + ": " + e.getMessage());
                 mode = "Ollama kullanılamadı, yerel katalog çalıştırıldı";
                 modelFailure = Boolean.parseBoolean(System.getenv("REQUIRE_LLM"));
             }

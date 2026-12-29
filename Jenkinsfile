@@ -69,17 +69,18 @@ pipeline {
         stage('Yapay zekâ test ajanı') {
             steps {
                 script {
-                    env.QF_OLLAMA = sh(script: 'docker run -d -p 127.0.0.1::11434 ollama/ollama:0.5.7', returnStdout: true).trim()
-                    def port = sh(script: 'docker port "$QF_OLLAMA" 11434/tcp | cut -d: -f2', returnStdout: true).trim()
-                    env.OLLAMA_URL = 'http://127.0.0.1:' + port
+                    env.QF_OLLAMA = sh(script: 'docker run -d --network "$QF_NETWORK" --network-alias ollama ollama/ollama:0.5.7', returnStdout: true).trim()
+                    env.OLLAMA_URL = 'http://ollama:11434'
                     env.OLLAMA_MODEL = 'qwen2.5:0.5b'
                     env.REQUIRE_LLM = 'true'
                 }
                 sh '''
+                    hazir=false
                     for i in $(seq 1 60); do
-                        if curl -fsS "$OLLAMA_URL/api/tags" >/dev/null; then break; fi
+                        if curl -fsS "$OLLAMA_URL/api/tags" >/dev/null 2>&1; then hazir=true; break; fi
                         sleep 2
                     done
+                    if [ "$hazir" != true ]; then docker logs "$QF_OLLAMA"; exit 1; fi
                     docker exec "$QF_OLLAMA" ollama pull "$OLLAMA_MODEL"
                     java -cp target/classes com.queueflow.agent.TestAjani target/ai-report.md
                 '''
@@ -96,12 +97,11 @@ pipeline {
                 script {
                     env.QF_IMAGE_BUILT = 'true'
                     env.QF_APP = sh(script: '''
-                        docker run -d --network "$QF_NETWORK" -p 127.0.0.1::8080 \
+                        docker run -d --network "$QF_NETWORK" --network-alias queueflow-app \
                           -e DB_URL=jdbc:postgresql://postgres:5432/kuyrukakisi \
                           -e DB_USERNAME=kuyrukakisi -e DB_PASSWORD=kuyrukakisi "$QF_IMAGE"
                     ''', returnStdout: true).trim()
-                    def port = sh(script: 'docker port "$QF_APP" 8080/tcp | cut -d: -f2', returnStdout: true).trim()
-                    env.QF_APP_URL = 'http://127.0.0.1:' + port
+                    env.QF_APP_URL = 'http://queueflow-app:8080'
                 }
                 sh '''
                     for i in $(seq 1 60); do
