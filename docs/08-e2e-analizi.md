@@ -1,34 +1,25 @@
 # E2E test analizi
 
-## Senaryo
+## Doğrulanan akışlar
 
-Selenium Chrome ile takvimi açar, uygun saatte randevu oluşturur, oluşturulan kaydı iptal eder ve iptal durumunu doğrular.
+Selenium işletme takviminde işletme seçiminin hizmetleri değiştirdiğini, randevu oluşturma ve iptal işlemlerini ve saat değiştirmeyi doğrular. Demo takviminde de tarayıcı üzerinden oluşturma ve iptal akışı çalışır.
 
-## Son çalıştırma
+## Yerel doğrulama
 
-| Kontrol | Sonuç |
-|---|---|
-| Maven verify ve JaCoCo | Başarılı |
-| JUnit | 4/4 başarılı |
-| PostgreSQL entegrasyonu | 2/2 başarılı |
-| Selenium E2E | 1 test, 1 hata |
+1 Ocak 2027 tarihinde yerel CI betiği başarıyla tamamlandı. Birim, entegrasyon ve E2E aşamalarının toplamında 68 test geçti. Başarısız, hatalı veya atlanan test yoktu. Dört E2E testi çalıştı.
 
-Selenium takvim formunu beklerken zaman aşımına uğradı. `target/e2e-hata.png` ekran görüntüsünde Chrome, `127.0.0.1` için HTTP 403 gösterdi. Randevu oluşturma ve iptal adımlarına ulaşılamadı. 403 yanıtının hangi bileşenden geldiği doğrulanmadı.
+Birleşik JaCoCo raporunda instruction kapsaması %95,52, satır kapsaması %94,67 ve branch kapsaması %90 olarak ölçüldü. Bu değerler sonraki çalıştırmalarda değişebilir.
 
-## Yapılan düzeltmeler
+Raporlar `target/surefire-reports/` ve `target/site/jacoco/` altında bulunur. AI ajanı sonucu `target/ai-report.md` dosyasındadır.
 
-- Test, oluşturduğu randevuyu başlangıç zamanı ve kayıt kimliğiyle izler.
-- İptal sonrasında aynı kaydın `CANCELLED` durumunda olduğunu ve iptal düğmesinin bulunmadığını kontrol eder.
-- Sayfadaki toplam randevu sayısına bağımlılık kaldırıldı. Önceden bulunan kayıtlar sonucu etkilemez.
-- Oluşturulan kimlik biliniyorsa başarısızlık durumunda açık kalan test randevusu iptal edilir.
-- Takvim görünümünün kimlik ve başlangıç zamanını koruması birim testiyle doğrulanır.
+## Önceki sorunlar
 
-## Açık kalan durum
+Önceki çalıştırmada HTTP 403 ve tarayıcı zaman aşımı görülmüştü. Son yerel çalıştırmada bu hatalar tekrarlanmadı. Jenkins üzerinde yeni bir çalıştırmanın sonucu ayrıca doğrulanmalıdır.
 
-E2E testi henüz başarılı değil. Takvim formunun tarayıcıda açılabildiği bir test ortamında tekrar çalıştırılmalıdır. Test için ayrı PostgreSQL veritabanı kullanılması önerilir. Oluşturma yanıtından sonra kayıt kimliği alınamazsa test kaydı veritabanında kalabilir.
+## Tekrar çalıştırma
 
-Yerel çalıştırma için PostgreSQL ve Chrome gerekir.
+~~~powershell
+powershell -NoProfile -File scripts/ci-local.ps1
+~~~
 
-```powershell
-mvn -B -ntp "-Dtest=*E2E" test
-```
+Yerel çalıştırma için JDK 17, Maven, Docker ve Chrome gerekir.

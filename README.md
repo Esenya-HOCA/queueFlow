@@ -4,70 +4,66 @@ Java 17, Spring Boot ve PostgreSQL ile geliştirilen randevu uygulaması ve CI/C
 
 ## Yerel çalışma
 
-JDK 17, Maven ve PostgreSQL 17 gerekir. Docker kullanılıyorsa
+JDK 17, Maven ve Docker gerekir. Docker ile PostgreSQL'i başlatıp uygulamayı çalıştırın.
 
-```powershell
+~~~powershell
 docker compose up -d postgres
 mvn -B -ntp package
 mvn spring-boot:run
-```
+~~~
 
-Örnek takvim `http://localhost:8080/calendar` adresindedir. Veritabanı bağlantısı `DB_URL`, `DB_USERNAME` ve `DB_PASSWORD` ile değiştirilebilir. Flyway migration'ları başlangıçta uygulanır. Örnek takvim ayrı bir demo tablosu kullanır.
+İşletme takvimi http://localhost:8080/business-calendar, örnek takvim http://localhost:8080/calendar adresindedir. Veritabanı bağlantısı `DB_URL`, `DB_USERNAME` ve `DB_PASSWORD` ile değiştirilebilir. Flyway migration'ları başlangıçta uygulanır. Örnek takvim ayrı bir demo tablosu kullanır.
 
-## Testler
+## Test ve yerel CI/CD
 
-| Aşama | Komut | Gereksinim |
-|---|---|---|
-| Birim | `mvn -B -ntp test` | JDK, Maven |
-| Entegrasyon | `mvn -B -ntp "-Dtest=*IT" test` | PostgreSQL |
-| E2E | `mvn -B -ntp "-Dtest=*E2E" test` | PostgreSQL, Chrome |
-| Test ajanı | `java -cp target/classes com.queueflow.agent.TestAjani target/ai-report.md` | Önce Maven derlemesi |
+Tüm aşamaları çalıştırmak için Docker, JDK 17, Maven ve Chrome gerekir. İlk çalıştırma Docker imajlarını ve Ollama modelini indirebilir.
 
-Entegrasyon testleri kalıcılığı, iptali ve eşzamanlı rezervasyonu doğrular. Selenium örnek takvimde rezervasyon ve iptal akışını çalıştırır. Maven raporları `target/surefire-reports/` altındadır.
+~~~powershell
+powershell -NoProfile -File scripts/ci-local.ps1
+~~~
 
-## JaCoCo kod kapsama raporu
+Betik ayrı bir PostgreSQL test ortamı açar, derleme ve birim testlerini, entegrasyon testlerini, Selenium testlerini, Ollama destekli ajanı ve JaCoCo eşiklerini çalıştırır. Ardından Docker test dağıtımını açıp takvim yanıtını doğrular. Betik ortamları durdurmaz. Kontrol sonrasında geçici dağıtımı durdurmak için aşağıdaki komutu kullanabilirsiniz.
 
-`mvn -B -ntp verify` birim testlerini çalıştırır ve HTML, XML ve CSV raporlarını `target/site/jacoco/` altında oluşturur. HTML raporu `target/site/jacoco/index.html` dosyasından açılır.
+~~~powershell
+docker compose -p queueflow-deploy-test -f compose.ci.yaml stop
+~~~
 
-Jenkins, birim, entegrasyon ve E2E testlerinin kapsama verilerini `target/jacoco.exec` dosyasında biriktirir. JaCoCo aşaması birleşik raporu oluşturur ve Jenkins rapor dosyalarını arşivler. Yerelde aynı raporu testlerden sonra `mvn -B -ntp jacoco:report` ile oluşturabilirsiniz.
+Aşamaları ayrı çalıştırmak için test veritabanını hazırlayın.
 
-Şimdilik zorunlu bir kapsama yüzdesi uygulanmıyor.
+~~~powershell
+docker compose -p queueflow-test -f compose.test.yaml up -d --wait
+$env:DB_URL = 'jdbc:postgresql://localhost:15432/kuyrukakisi'
+mvn -B -ntp clean package
+mvn -B -ntp "-Dtest=*IT" test
+mvn -B -ntp "-Dtest=*E2E" test
+mvn -B -ntp -Pfull-coverage -DskipTests verify
+~~~
 
-## AI test ajanı
+Test raporları `target/surefire-reports/`, JaCoCo HTML raporu `target/site/jacoco/index.html` altındadır. JaCoCo verisi `target/jacoco.exec` dosyasına eklenir. `clean` önceki raporları siler. Birleşik rapor için testleri aynı derleme dizininde sırayla çalıştırın.
 
-Ajan zorunlu iş kuralı senaryolarını çalıştırır. Ollama sağlanırsa ek sınır durumlarını model seçer. Model seçimi tanımlı senaryo kimlikleriyle sınırlıdır. `OLLAMA_URL` ve isteğe bağlı `OLLAMA_MODEL` ortam değişkenlerini ayarlayın. Varsayılan model `qwen2.5:0.5b` olur. `REQUIRE_LLM=true` model bağlantısı başarısız olduğunda aşamayı başarısız kılar. Model olmadan yerel katalog çalışır. Sonuç Markdown olarak yazılır.
+Varsayılan `verify`, rezervasyon kuralları için en az %85 instruction ve %75 branch kapsaması denetler. `full-coverage` profili randevu işlemleri için ayrıca %90 instruction ve %75 branch eşiği uygular. Bunlar sınıf bazlı eşiklerdir.
 
-## Jenkins CI/CD ve test dağıtımı
+## Yapay zekâ test ajanı
 
-Ana otomasyon dosyası `Jenkinsfile` olur. GitHub Actions akışı yalnız elle çalıştırılabilir.
+~~~powershell
+java -cp target/classes com.queueflow.agent.TestAjani target/ai-report.md
+~~~
 
-Jenkins, kodu alır ve Maven ile paketler. Ardından JUnit, PostgreSQL entegrasyon testleri, Selenium ve Ollama test ajanı çalışır. Bir aşama başarısız olursa sonraki aşamalar çalışmaz. `main` dalında tüm testler geçerse Docker imajı oluşturulur ve geçici test ortamı açılır. Takvim yanıtı kontrol edildikten sonra bu çalıştırmaya ait konteynerler kapatılır. Raporlar Jenkins üzerinde arşivlenir.
+Ajan tanımlı iş kuralı senaryolarını çalıştırır. `OLLAMA_URL` verildiğinde model ek sınır durumlarını önceliklendirir. Varsayılan model `qwen2.5:0.5b` olur ve `OLLAMA_MODEL` ile değiştirilebilir. `REQUIRE_LLM=true` model bağlantısı başarısız olduğunda çalışmayı başarısız kılar. Model olmadan yerel katalog çalışır. Yerel CI betiği Ollama'yı başlatır ve model kullanımını zorunlu tutar.
 
-### Jenkins kurulumu
+## Jenkins ve GitHub Actions
 
-1. Jenkins üzerinde Pipeline, Git ve JUnit eklentilerini kullanın.
-2. Pipeline şu anda `agent any` kullanır. Çalıştırıcıda Java, Maven, Docker CLI, çalışan Docker motoruna erişim, Chromium, curl ve sha256sum gerekir. Docker portları da çalıştırıcıdan erişilebilir olmalıdır. `Dockerfile.jenkins` Java, Maven, Chromium ve Docker CLI içeren Jenkins imajını oluşturur. Docker motoruna erişim ayrıca sağlanmalıdır.
-3. Pipeline işi oluşturun. Pipeline script from SCM seçeneğinde Git deposunu, dalı ve `Jenkinsfile` yolunu belirtin.
-4. İlk çalıştırmayı başlatın. Sonraki değişiklikler SCM yoklamasıyla algılanır.
+`Jenkinsfile` derleme, test, JaCoCo, AI ajanı, eşik kontrolü ve Docker test dağıtımı aşamalarını içerir. Jenkins çalıştırıcısının etiketi `queue_flow` olmalıdır. Çalıştırıcıda Java, Maven, Chrome, Docker CLI, curl ve sha256sum gerekir. Docker motoruna erişim ayrıca sağlanmalıdır.
 
-Jenkins için ayrı bir çalışma dizini kullanın. PostgreSQL ve Ollama konteynerleri test sırasında oluşturulur. İlk çalıştırma model ve Docker imajlarını indirebilir. Yerel model için yeterli disk ve bellek gerekir.
-### Jenkins'i Docker ile başlatma
-
-```powershell
+~~~powershell
 docker compose -f compose.jenkins.yaml up -d
 docker compose -f compose.jenkins.yaml ps
-```
+~~~
 
-Jenkins arayüzü `http://localhost:8081` adresinde açılır. Portu değiştirmek için `JENKINS_HTTP_PORT` ortam değişkenini kullanın. Jenkins verileri `jenkins-home` adlı Docker volume içinde kalır.
+Jenkins arayüzü http://localhost:8081 adresindedir. Port `JENKINS_HTTP_PORT` ile değiştirilebilir. Jenkins üzerinde Pipeline işi oluşturup SCM deposunu, dalı ve `Jenkinsfile` yolunu seçin. Jenkins verileri `jenkins-home` volume içinde kalır.
 
-```powershell
-docker compose -f compose.jenkins.yaml down
-```
+GitHub Actions, main dalına push, pull request ve elle başlatma ile çalışır. Main dalına push sonrasında başarılı aşamaların ardından geçici Docker dağıtımı doğrulanır. GitHub ve Jenkins üzerindeki canlı çalıştırma sonuçları ilgili sistemlerden kontrol edilmelidir.
 
-Jenkins denetleyicisi bu Compose dosyasıyla başlar. Pipeline için yukarıda belirtilen `queueflow` etiketli Linux çalıştırıcısı ayrıca gerekir. Docker hizmeti ve Maven/Chrome araçları bu çalıştırıcıdan kullanılmalıdır.
+## Kapsam
 
-## Mevcut kapsam
-
-Takvim, otomasyonun doğruladığı örnek akıştır. Dokümanlardaki tüm işletme yönetimi, kullanıcı profili, yorum, şikâyet ve bildirim ekranları henüz uygulanmamıştır. Yerel doğrulamada birim ve PostgreSQL entegrasyon testleri geçti. Chrome yerel adrese erişemediği için Selenium doğrulaması tamamlanamadı. Ollama ile gerçek model çalıştırması ve Docker dağıtımı yerelde doğrulanamadı.
-
-Tasarım notları [docs/](docs/README.md) klasöründedir.
+Randevu oluşturma, iptal, saat değiştirme ve işletme takvimi akışları otomasyonla doğrulanır. Belgelerdeki tüm kullanıcı ve işletme yönetimi iş akışları henüz uygulanmamıştır. Tasarım taslakları [docs/](docs/README.md) klasöründedir. Son E2E doğrulaması [E2E analizi](docs/08-e2e-analizi.md) içinde özetlenir.

@@ -85,4 +85,24 @@ class IsletmeTakvimiIT {
         assertTrue(service.yenidenPlanlamaSaatleri(customer,booking,day()).isEmpty());
         assertThrows(IllegalArgumentException.class,() -> service.yenidenPlanla(customer,booking,start().plusSeconds(1800)));
     }
+    @Test void eksikVeGecersizRandevuBilgileriReddedilir() {
+        UUID unknown = UUID.randomUUID();
+        assertThrows(IllegalArgumentException.class,() -> service.yenidenPlanla(customer,unknown,null));
+        assertThrows(IllegalArgumentException.class,() -> service.yenidenPlanla(customer,unknown,start()));
+        assertTrue(service.yenidenPlanlamaSaatleri(customer,unknown,day()).isEmpty());
+        assertThrows(IllegalArgumentException.class,() -> service.olustur(customer,offering,employee,null,null));
+        assertThrows(IllegalArgumentException.class,() -> service.olustur(unknown,offering,employee,start(),null));
+        assertThrows(IllegalArgumentException.class,() -> service.degerlendir(customer,unknown,6,null));
+        assertThrows(IllegalArgumentException.class,() -> service.degerlendir(customer,unknown,3,"x".repeat(2001)));
+    }
+    @Test void baslayanRandevuIptalEdilemezAmaTamamlanabilir() {
+        UUID booking = service.olustur(customer,offering,employee,start(),null);
+        var afterStart = new RandevuIslemleri(db,Clock.fixed(start().plusSeconds(1),ZoneOffset.UTC));
+        assertThrows(IllegalArgumentException.class,() -> afterStart.degistir(customer,booking,"CANCELLED"));
+        assertThrows(IllegalArgumentException.class,() -> afterStart.yenidenPlanla(customer,booking,start().plusSeconds(1800)));
+        afterStart.degistir(customer,booking,"COMPLETED");
+        assertEquals("COMPLETED",service.listele(customer).stream().filter(r -> r.id().equals(booking)).findFirst().orElseThrow().durum());
+        service.degerlendir(customer,booking,1,null);
+        assertEquals(1,db.queryForObject("select count(*) from reviews where appointment_id=?",Integer.class,booking));
+    }
 }

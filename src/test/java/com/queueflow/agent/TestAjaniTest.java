@@ -47,6 +47,7 @@ class TestAjaniTest {
         yanit(500,"{}",true);
         yanit(200,"{}",true);
         yanit(200,"{\"response\":\"unknown\"}",true);
+        yanit(200,"{\"response\":null}",true);
     }
     @Test void tumTemelSinirSenaryolariKatalogdaBulunur() {
         var ids = TestAjani.catalog().stream().map(TestAjani.Case::id).toList();
@@ -104,5 +105,6 @@ class TestAjaniTest {
         assertEquals(slash+"u12",TestAjani.unescapeJson(slash+"u12"));
         assertEquals(slash+"uZZZZ",TestAjani.unescapeJson(slash+"uZZZZ"));
         assertEquals("a",TestAjani.unescapeJson(slash+"a"));
+        assertEquals("son"+slash,TestAjani.unescapeJson("son"+slash));
     }
 }

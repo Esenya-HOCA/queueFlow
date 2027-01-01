@@ -37,4 +37,12 @@ class DemoTakvimIT {
             }
         } finally { pool.shutdownNow(); }
     }
+    @Test void olmayanVeyaIptalEdilmisKayitTekrarIptalEdilemez() {
+        assertThrows(IllegalArgumentException.class,() -> calendar.iptal(java.util.UUID.randomUUID()));
+        var slot = calendar.oneriler().get(0);
+        var id = calendar.ayirt(slot);
+        calendar.iptal(id);
+        assertThrows(IllegalArgumentException.class,() -> calendar.iptal(id));
+        assertTrue(calendar.oneriler().contains(slot));
+    }
 }
