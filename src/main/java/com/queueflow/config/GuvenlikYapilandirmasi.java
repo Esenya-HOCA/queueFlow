@@ -19,7 +19,8 @@ public class GuvenlikYapilandirmasi {
                                 "/calendar",
                                 "/calendar/book",
                                 "/calendar/*/cancel",
-                                "/business-calendar"
+                                "/business-calendar",
+                                "/business-calendar/**"
                         ).permitAll()
                         .anyRequest().denyAll()
                 )
