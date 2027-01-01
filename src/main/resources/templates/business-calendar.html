@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QueueFlow | İşletme takvimi</title>
+  <style>
+    * { box-sizing:border-box } body { margin:0; font:16px system-ui,sans-serif; color:#173047; background:#eef3f6 }
+    header { background:#12364a; color:white; padding:1.5rem max(1rem,calc((100vw - 1000px)/2)) }
+    main { max-width:1030px; margin:2rem auto; padding:0 1rem } section { background:white; padding:1.5rem; border-radius:14px; margin:1rem 0 }
+    h1,h2 { margin:.3rem 0 1rem } label { display:block; font-weight:600; margin:.6rem 0 }
+    select,input,button { font:inherit; border:1px solid #9aafba; border-radius:6px; padding:.65rem; max-width:100% }
+    button { background:#126477; color:white; cursor:pointer } button:disabled { opacity:.5; cursor:default }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; align-items:end }
+    article { border-top:1px solid #d8e2e8; padding:1rem 0 } [role=status] { background:#d8f2e9; padding:1rem; border-radius:8px }
+    small { color:#506777 } form { margin:.3rem 0 }
+  </style>
+</head>
+<body>
+<header><h1>QueueFlow</h1><div>İşletme randevu merkezi · Yerel örnek çalışma alanı</div></header>
+<main>
+  <p role="status" th:if="${mesaj}" th:text="${mesaj}"></p>
+  <section>
+    <h2>Hizmet ve çalışan seçimi</h2>
+    <form action="/business-calendar" method="get" class="grid">
+      <div><label for="business">İşletme</label><select id="business" name="isletme">
+        <option th:each="b : ${isletmeler}" th:value="${b.id}" th:text="${b.ad}" th:selected="${isletme != null and b.id == isletme.id}"></option>
+      </select></div>
+      <div th:if="${isletme != null}"><label for="service">Hizmet</label><select id="service" name="hizmet">
+        <option th:each="s : ${hizmetler}" th:value="${s.id}" th:text="${s.ad + ' · ' + s.dakika + ' dk · ' + s.fiyat + ' ' + s.para}" th:selected="${hizmet != null and s.id == hizmet.id}"></option>
+      </select></div>
+      <div th:if="${isletme != null}"><label for="employee">Çalışan</label><select id="employee" name="calisan">
+        <option th:each="c : ${calisanlar}" th:value="${c.id}" th:text="${c.ad}" th:selected="${calisan != null and c.id == calisan.id}"></option>
+      </select></div>
+      <div><label for="day">Tarih</label><input id="day" type="date" name="gun" th:value="${gun}"></div>
+      <button type="submit">Saatleri göster</button>
+    </form>
+  </section>
+  <section th:if="${hizmet != null and calisan != null}">
+    <h2>Randevu oluştur</h2>
+    <form action="/business-calendar/book" method="post">
+      <input type="hidden" name="hizmet" th:value="${hizmet.id}">
+      <input type="hidden" name="calisan" th:value="${calisan.id}">
+      <label for="slot">Uygun saat</label>
+      <select id="slot" name="baslangic" required>
+        <option th:each="s : ${saatler}" th:value="${s.deger}" th:text="${s.etiket}"></option>
+      </select>
+      <p th:if="${#lists.isEmpty(saatler)}">Bu tarihte uygun saat bulunamadı.</p>
+      <label for="note">Not</label><input id="note" name="not" maxlength="2000">
+      <button id="book" type="submit" th:disabled="${#lists.isEmpty(saatler)}">Randevu al</button>
+    </form>
+  </section>
+  <section><h2>Randevularım</h2>
+    <p th:if="${#lists.isEmpty(kayitlar)}">Henüz randevu yok.</p>
+    <article th:each="r : ${kayitlar}" th:attr="data-id=${r.id},data-status=${r.durum}">
+      <strong th:text="${r.baslik}"></strong><div th:text="${r.zaman + ' · ' + r.durum}"></div>
+      <form th:if="${r.durum == 'CONFIRMED'}" th:action="@{/business-calendar/{id}/status(id=${r.id})}" method="post">
+        <button name="hedef" value="CANCELLED">İptal et</button>
+        <button name="hedef" value="COMPLETED">Tamamla</button>
+      </form>
+      <a th:if="${r.durum == 'CONFIRMED'}" th:href="@{/business-calendar(tasima=${r.id})}">Saati değiştir</a>
+      <form th:if="${r.durum == 'COMPLETED'}" th:action="@{/business-calendar/{id}/review(id=${r.id})}" method="post">
+        <label>Puan <input name="puan" type="number" min="1" max="5" required></label>
+        <label>Yorum <input name="yorum" maxlength="2000"></label><button>Değerlendir</button>
+      </form>
+    </article>
+  </section>
+  <section th:if="${tasima != null}">
+    <h2>Randevuyu yeniden planla</h2>
+    <form action="/business-calendar" method="get">
+      <input type="hidden" name="tasima" th:value="${tasima}">
+      <label for="move-day">Tarih</label><input id="move-day" type="date" name="tasimaGun" th:value="${tasimaGun}" required>
+      <button>Uygun saatleri göster</button>
+    </form>
+    <form th:action="@{/business-calendar/{id}/reschedule(id=${tasima})}" method="post">
+      <label for="move-slot">Yeni saat</label>
+      <select id="move-slot" name="baslangic" required>
+        <option th:each="t : ${tasimaSaatleri}" th:value="${t}" th:text="${t}"></option>
+      </select>
+      <p th:if="${#lists.isEmpty(tasimaSaatleri)}">Uygun saat bulunamadı.</p>
+      <button th:disabled="${#lists.isEmpty(tasimaSaatleri)}">Saati kaydet</button>
+    </form>
+  </section>
+</main>
+</body></html>

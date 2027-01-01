@@ -1,6 +1,9 @@
 name: QueueFlow CI/CD
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
 
 jobs:
   unit:
@@ -13,6 +16,8 @@ jobs:
           java-version: '17'
           cache: maven
       - run: mvn -B -ntp package
+      - name: JaCoCo business-rule gate
+        run: mvn -B -ntp -DskipTests verify
       - uses: actions/upload-artifact@v4
         with:
           name: app-jar
@@ -22,6 +27,11 @@ jobs:
         with:
           name: unit-reports
           path: target/surefire-reports/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-jacoco
+          path: target/site/jacoco/
 
   integration:
     needs: unit
@@ -45,12 +55,17 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - run: mvn -B -ntp "-Dtest=*IT" test
+      - run: mvn -B -ntp -Pfull-coverage "-Dtest=*Test,*IT" verify
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: integration-reports
           path: target/surefire-reports/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combined-jacoco
+          path: target/site/jacoco/
 
   e2e:
     needs: integration
@@ -92,6 +107,11 @@ jobs:
           java-version: '17'
           cache: maven
       - run: mvn -B -ntp -DskipTests compile
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-reports'
+          path: target/surefire-reports
+          merge-multiple: true
       - name: Start local model
         run: |
           docker run -d --name ollama -p 11434:11434 ollama/ollama:0.5.7
@@ -124,7 +144,7 @@ jobs:
       - name: Verify deployment
         run: |
           for i in {1..60}; do
-            if curl -fsSL http://localhost:8080/calendar | grep -q 'QueueFlow'; then exit 0; fi
+            if curl -fsSL http://localhost:8080/business-calendar | grep -q 'QueueFlow'; then exit 0; fi
             sleep 3
           done
           docker compose -f compose.ci.yaml logs

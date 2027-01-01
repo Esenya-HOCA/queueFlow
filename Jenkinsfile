@@ -24,7 +24,7 @@ pipeline {
         }
         stage('Derleme ve birim testleri') {
             steps {
-                sh 'mvn -B -ntp clean verify'
+                sh 'mvn -B -ntp clean package'
             }
         }
         stage('PostgreSQL ortamı') {
@@ -97,6 +97,11 @@ pipeline {
                 '''
             }
         }
+        stage('Kapsama eşiği ve paket doğrulama') {
+            steps {
+                sh 'mvn -B -ntp -Pfull-coverage -DskipTests verify'
+            }
+        }
         stage('Docker paketleme ve test dağıtımı') {
             when {
                 expression {
@@ -116,7 +121,7 @@ pipeline {
                 }
                 sh '''
                     for i in $(seq 1 60); do
-                        if curl -fsSL "$QF_APP_URL/calendar" | grep -q QueueFlow; then exit 0; fi
+                        if curl -fsSL "$QF_APP_URL/business-calendar" | grep -q QueueFlow; then exit 0; fi
                         sleep 3
                     done
                     docker logs "$QF_APP"

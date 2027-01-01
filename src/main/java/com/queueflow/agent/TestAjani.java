@@ -8,15 +8,41 @@ import java.nio.file.*;
 import java.time.*;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.io.IOException;
 
 /** Executes a bounded catalog of functional scenarios. Ollama may prioritize extra cases. */
 public class TestAjani {
+    record RaporOzeti(int files, int tests, int failures, int errors, int skipped, List<String> observations) {}
+    static RaporOzeti raporlariIncele(Path directory) throws IOException {
+        int files = 0, tests = 0, failures = 0, errors = 0, skipped = 0;
+        var observations = new ArrayList<String>();
+        if (!Files.isDirectory(directory)) return new RaporOzeti(0,0,0,0,0,List.of());
+        var pattern = Pattern.compile("Tests run: (\\d+), Failures: (\\d+), Errors: (\\d+), Skipped: (\\d+)");
+        try (var paths = Files.list(directory)) {
+            for (Path path : paths.filter(p -> p.toString().endsWith(".txt")).sorted().toList()) {
+                String content = Files.readString(path);
+                var match = pattern.matcher(content);
+                if (!match.find()) continue;
+                files++;
+                int f = Integer.parseInt(match.group(2)), e = Integer.parseInt(match.group(3));
+                tests += Integer.parseInt(match.group(1)); failures += f; errors += e;
+                skipped += Integer.parseInt(match.group(4));
+                if (f + e > 0) {
+                    String hint = content.contains("TimeoutException") ? "Zaman aşımı"
+                        : content.contains("AssertionFailedError") ? "Beklenen ve gerçekleşen sonuç farklı"
+                        : "Test çıktısının incelenmesi gerekiyor";
+                    observations.add(path.getFileName() + " · " + hint);
+                }
+            }
+        }
+        return new RaporOzeti(files,tests,failures,errors,skipped,List.copyOf(observations));
+    }
     private static final Instant NOW = Instant.parse("2030-01-07T05:00:00Z");
     private static final ZoneId ZONE = ZoneId.of("Europe/Istanbul");
     private static final List<Mesai> HOURS = List.of(new Mesai(DayOfWeek.MONDAY, LocalTime.of(9,0), LocalTime.of(17,0)));
     private static final Instant START = Instant.parse("2030-01-07T06:00:00Z");
     record Case(String id, Instant start, List<Aralik> leaves, List<Aralik> booked, String expected) {}
-    private static List<Case> catalog() {
+    static List<Case> catalog() {
         var slot = new Aralik(START, START.plusSeconds(1800));
         return List.of(
             new Case("NORMAL", START, List.of(), List.of(), "UYGUN"),
@@ -26,7 +52,13 @@ public class TestAjani {
             new Case("CLOSED", START.minusSeconds(60), List.of(), List.of(), "MESAI_DISI"),
             new Case("ADJACENT", START.plusSeconds(1800), List.of(), List.of(slot), "UYGUN"),
             new Case("CLOSING", START.plusSeconds(8 * 3600 - 1800), List.of(), List.of(), "UYGUN"),
-            new Case("AFTER_CLOSE", START.plusSeconds(8 * 3600 - 60), List.of(), List.of(), "MESAI_DISI")
+            new Case("AFTER_CLOSE", START.plusSeconds(8 * 3600 - 60), List.of(), List.of(), "MESAI_DISI"),
+            new Case("BEFORE_OPEN", START.minusSeconds(1), List.of(), List.of(), "MESAI_DISI"),
+            new Case("NEXT_DAY", START.plusSeconds(86400), List.of(), List.of(), "MESAI_DISI"),
+            new Case("PARTIAL_OVERLAP", START.plusSeconds(1799), List.of(), List.of(slot), "SAAT_DOLU"),
+            new Case("LEAVE_END", START.plusSeconds(1800), List.of(slot), List.of(), "UYGUN"),
+            new Case("LEAVE_PRIORITY", START, List.of(slot), List.of(slot), "IZIN"),
+            new Case("AT_CLOSE", START.plusSeconds(8 * 3600), List.of(), List.of(), "MESAI_DISI")
         );
     }
     private static String unescapeJson(String s) {
@@ -66,16 +98,20 @@ public class TestAjani {
         }
         return out.toString();
     }
-    private static String askModel(String url, String model) throws Exception {
+    static String askModel(String url, String model, List<Case> cases) throws Exception {
         if (!model.matches("[a-zA-Z0-9._:/-]+")) throw new IllegalArgumentException("Model adı geçersiz");
+        String ids = String.join(",", cases.stream().map(c -> "\"" + c.id() + "\"").toList());
         String schema = "{\"type\":\"object\",\"properties\":{" +
-            "\"priority\":{\"type\":\"string\",\"enum\":[\"ADJACENT\",\"CLOSING\",\"AFTER_CLOSE\"]}," +
-            "\"additional\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"ADJACENT\",\"CLOSING\",\"AFTER_CLOSE\"]}}" +
+            "\"priority\":{\"type\":\"string\",\"enum\":[" + ids + "]}," +
+            "\"additional\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[" + ids + "]}}" +
             "},\"required\":[\"priority\"]}";
         String body = "{\"model\":\"" + model + "\",\"stream\":false," +
             "\"format\":" + schema + "," +
             "\"options\":{\"temperature\":0,\"num_predict\":128},\"prompt\":\"" +
-            "Select appointment boundary test cases to prioritize from: ADJACENT, CLOSING, AFTER_CLOSE. " +
+            "Analyze appointment scheduling regression risks. Appointments must be in future working hours, " +
+            "avoid approved leave and overlapping bookings, and permit adjacent intervals. " +
+            "Prioritize the most important cases from: " +
+            String.join(", ", cases.stream().map(c -> c.id() + " expected " + c.expected()).toList()) + ". " +
             "Return JSON with required priority and optional additional array.\"}";
         var request = HttpRequest.newBuilder(URI.create(url + "/api/generate"))
             .timeout(Duration.ofSeconds(180)).header("Content-Type", "application/json")
@@ -88,7 +124,7 @@ public class TestAjani {
         var match = Pattern.compile("\"response\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"").matcher(response.body());
         if (!match.find()) throw new IllegalStateException("Ollama yanıtı eksik");
         String selected = unescapeJson(match.group(1)).toUpperCase(Locale.ROOT);
-        if (List.of("ADJACENT", "CLOSING", "AFTER_CLOSE").stream().noneMatch(selected::contains)) {
+        if (cases.stream().map(Case::id).noneMatch(id -> selected.contains("\"" + id + "\""))) {
             String preview = selected.replaceAll("\\s+", " ").trim();
             if (preview.length() > 160) preview = preview.substring(0, 160) + "...";
             throw new IllegalStateException("Geçerli senaryo seçilmedi (yanıt: " + preview + ")");
@@ -102,12 +138,10 @@ public class TestAjani {
         boolean modelFailure = false;
         if (url != null && !url.isBlank()) {
             try {
-                String answer = askModel(url, System.getenv().getOrDefault("OLLAMA_MODEL", "qwen2.5:0.5b"));
-                var selected = new ArrayList<>(cases.subList(5, cases.size()).stream()
-                    .filter(c -> answer.contains(c.id())).toList());
-                cases.subList(5, cases.size()).clear();
-                cases.addAll(selected);
-                mode = "Ollama destekli ek senaryo seçimi";
+                String answer = askModel(url, System.getenv().getOrDefault("OLLAMA_MODEL", "qwen2.5:0.5b"), cases);
+                // Prioritize model-selected boundary cases while retaining the complete regression catalog.
+                cases.sort(Comparator.comparingInt(c -> answer.contains("\"" + c.id() + "\"") ? 0 : 1));
+                mode = "Ollama destekli önceliklendirme; tüm senaryolar çalıştırıldı";
             } catch (Exception e) {
                 System.err.println("Ollama isteği başarısız: " + e.getClass().getSimpleName() + ": " + e.getMessage());
                 mode = "Ollama kullanılamadı, yerel katalog çalıştırıldı";
@@ -130,11 +164,17 @@ public class TestAjani {
                 .append(" | ").append(c.expected()).append(" | ").append(actual).append(" |\n");
         }
         report.append("\nBaşarısız senaryo: ").append(failed).append("\n");
+        var summary = raporlariIncele(Path.of("target/surefire-reports"));
+        report.append("\n## Önceki test sonuçları\n\n")
+            .append("Rapor dosyası: ").append(summary.files()).append(" · Test: ").append(summary.tests())
+            .append(" · Başarısız: ").append(summary.failures()).append(" · Hata: ").append(summary.errors())
+            .append(" · Atlanan: ").append(summary.skipped()).append("\n");
+        for (String observation : summary.observations()) report.append("- ").append(observation).append("\n");
         if (modelFailure) report.append("\nZorunlu LLM bağlantısı başarısız.\n");
         Path out = Path.of(args.length > 0 ? args[0] : "target/ai-report.md");
         if (out.getParent() != null) Files.createDirectories(out.getParent());
         Files.writeString(out, report.toString());
         System.out.println(report);
-        if (failed > 0 || modelFailure) System.exit(1);
+        if (failed > 0 || modelFailure || summary.failures() > 0 || summary.errors() > 0) System.exit(1);
     }
 }
