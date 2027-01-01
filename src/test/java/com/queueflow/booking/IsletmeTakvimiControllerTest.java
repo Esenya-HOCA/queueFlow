@@ -59,4 +59,20 @@ class IsletmeTakvimiControllerTest {
         controller.yeniden(booking,"invalid",redirect);
         assertEquals("Randevu yeniden planlanamadı.",redirect.getFlashAttributes().get("mesaj"));
     }
+    @Test void durumDegerlendirmeVeTasimaBasariliMesajlari() {
+        var redirect = new RedirectAttributesModelMap();
+        controller.durum(booking,"CANCELLED",redirect);
+        assertEquals("Randevu güncellendi.",redirect.getFlashAttributes().get("mesaj"));
+        controller.yorum(booking,5,"İyi",redirect);
+        assertEquals("Değerlendirme kaydedildi.",redirect.getFlashAttributes().get("mesaj"));
+        controller.yeniden(booking,start.toString(),redirect);
+        assertEquals("Randevu yeniden planlandı.",redirect.getFlashAttributes().get("mesaj"));
+    }
+    @Test void bilinmeyenSecimlerdeIlkKayitKullanilir() {
+        var model = new ExtendedModelMap();
+        controller.ekran(UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),null,null,null,model);
+        assertEquals(business,((RandevuIslemleri.Isletme)model.get("isletme")).id());
+        assertEquals(service,((RandevuIslemleri.Hizmet)model.get("hizmet")).id());
+        assertEquals(employee,((RandevuIslemleri.Calisan)model.get("calisan")).id());
+    }
 }

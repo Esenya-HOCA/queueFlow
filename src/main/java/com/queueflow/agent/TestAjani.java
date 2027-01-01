@@ -61,7 +61,7 @@ public class TestAjani {
             new Case("AT_CLOSE", START.plusSeconds(8 * 3600), List.of(), List.of(), "MESAI_DISI")
         );
     }
-    private static String unescapeJson(String s) {
+    static String unescapeJson(String s) {
         StringBuilder out = new StringBuilder(s.length());
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
@@ -132,22 +132,26 @@ public class TestAjani {
         return selected;
     }
     public static void main(String[] args) throws Exception {
+        int result = run(args,System.getenv(),Path.of("target/surefire-reports"));
+        if (result != 0) System.exit(result);
+    }
+    static int run(String[] args, Map<String,String> env, Path reports) throws Exception {
         var cases = new ArrayList<>(catalog());
-        String url = System.getenv("OLLAMA_URL");
+        String url = env.get("OLLAMA_URL");
         String mode = "Yerel senaryo kataloğu";
         boolean modelFailure = false;
         if (url != null && !url.isBlank()) {
             try {
-                String answer = askModel(url, System.getenv().getOrDefault("OLLAMA_MODEL", "qwen2.5:0.5b"), cases);
+                String answer = askModel(url, env.getOrDefault("OLLAMA_MODEL", "qwen2.5:0.5b"), cases);
                 // Prioritize model-selected boundary cases while retaining the complete regression catalog.
                 cases.sort(Comparator.comparingInt(c -> answer.contains("\"" + c.id() + "\"") ? 0 : 1));
                 mode = "Ollama destekli önceliklendirme; tüm senaryolar çalıştırıldı";
             } catch (Exception e) {
                 System.err.println("Ollama isteği başarısız: " + e.getClass().getSimpleName() + ": " + e.getMessage());
                 mode = "Ollama kullanılamadı, yerel katalog çalıştırıldı";
-                modelFailure = Boolean.parseBoolean(System.getenv("REQUIRE_LLM"));
+                modelFailure = Boolean.parseBoolean(env.get("REQUIRE_LLM"));
             }
-        } else if (Boolean.parseBoolean(System.getenv("REQUIRE_LLM"))) {
+        } else if (Boolean.parseBoolean(env.get("REQUIRE_LLM"))) {
             modelFailure = true;
             mode = "Ollama adresi eksik";
         }
@@ -164,7 +168,7 @@ public class TestAjani {
                 .append(" | ").append(c.expected()).append(" | ").append(actual).append(" |\n");
         }
         report.append("\nBaşarısız senaryo: ").append(failed).append("\n");
-        var summary = raporlariIncele(Path.of("target/surefire-reports"));
+        var summary = raporlariIncele(reports);
         report.append("\n## Önceki test sonuçları\n\n")
             .append("Rapor dosyası: ").append(summary.files()).append(" · Test: ").append(summary.tests())
             .append(" · Başarısız: ").append(summary.failures()).append(" · Hata: ").append(summary.errors())
@@ -175,6 +179,6 @@ public class TestAjani {
         if (out.getParent() != null) Files.createDirectories(out.getParent());
         Files.writeString(out, report.toString());
         System.out.println(report);
-        if (failed > 0 || modelFailure || summary.failures() > 0 || summary.errors() > 0) System.exit(1);
+        return failed > 0 || modelFailure || summary.failures() > 0 || summary.errors() > 0 ? 1 : 0;
     }
 }
