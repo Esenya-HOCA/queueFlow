@@ -37,7 +37,7 @@
   </section>
   <section th:if="${hizmet != null and calisan != null}">
     <h2>Randevu oluştur</h2>
-    <form action="/business-calendar/book" method="post">
+    <form th:action="@{/business-calendar/book}" method="post">
       <input type="hidden" name="hizmet" th:value="${hizmet.id}">
       <input type="hidden" name="calisan" th:value="${calisan.id}">
       <label for="slot">Uygun saat</label>
