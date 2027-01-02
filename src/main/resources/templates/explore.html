@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QueueFlow | İşletmeleri keşfet</title></head>
+<body><a class="skip" href="#main">İçeriğe geç</a>
+<div class="shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('explore')}"></aside>
+  <div class="workspace">
+    <header class="topbar"><div class="crumb">Müşteri alanı / <strong>Keşfet</strong></div><div class="profile"><span class="avatar" aria-hidden="true">Q</span> Örnek müşteri</div></header>
+    <main id="main" class="content">
+      <section class="hero"><span class="eyebrow">Hizmet rehberi</span><h1>İşletmeleri keşfet</h1><p>İhtiyacınıza uygun hizmeti bulun, işletmeyi inceleyin ve randevu alın.</p></section>
+      <section class="panel"><form action="/business-calendar/explore" method="get" class="search-form">
+        <div class="field"><label for="query">İşletme veya kategori ara</label><input id="query" name="q" th:value="${query}" placeholder="Örneğin Mavi Studio"></div>
+        <div class="actions"><button>Ara</button><a th:href="@{/business-calendar/explore}" class="button secondary">Temizle</a></div>
+      </form></section>
+      <div class="section-title"><h2>İşletmeler</h2><p class="muted" th:text="${#lists.size(cards) + ' sonuç'}"></p></div>
+      <p class="empty" th:if="${#lists.isEmpty(cards)}">Aramanıza uygun işletme bulunamadı.</p>
+      <div class="cards-grid">
+        <article class="panel directory-card" th:each="c : ${cards}">
+          <span class="category" th:text="${c.business.kategori}"></span>
+          <h2 th:text="${c.business.ad}"></h2><p class="muted" th:text="${c.business.adres}"></p>
+          <div class="divider"></div><h3>Hizmetler</h3>
+          <p class="muted" th:if="${#lists.isEmpty(c.services)}">Aktif hizmet bulunmuyor.</p>
+          <div class="service-line" th:each="s : ${c.services}"><span th:text="${s.ad}"></span><strong th:text="${s.dakika + ' dk · ' + s.fiyat + ' ' + s.para}"></strong></div>
+          <div class="actions"><a class="button" th:href="@{/business-calendar(isletme=${c.business.id})}">Randevu al →</a></div>
+        </article>
+      </div>
+    </main>
+  </div>
+</div>
+<style th:replace="~{fragments/queueflow-style :: styles}"></style>
+</body></html>
+

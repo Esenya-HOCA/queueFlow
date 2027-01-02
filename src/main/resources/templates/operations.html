@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QueueFlow | Yerel operasyon</title></head>
+<body><header class="demo-header"><div class="brand"><span class="brand-mark" aria-hidden="true">Q</span><span>QueueFlow <small class="brand-sub">Yerel operasyon</small></span></div></header>
+<main class="demo-main">
+  <section class="hero"><span class="eyebrow">Operasyon görünümü</span><h1>Yönetim özeti</h1><p>Yerel örnek kayıtların özeti, kategoriler ve şikâyet yanıtları.</p></section>
+  <p role="status" th:if="${mesaj}" th:text="${mesaj}"></p>
+  <div class="stats">
+    <div class="stat"><span>Müşteri</span><strong th:text="${summary.musteriler}"></strong></div>
+    <div class="stat"><span>İşletme</span><strong th:text="${summary.isletmeler}"></strong></div>
+    <div class="stat"><span>Randevu</span><strong th:text="${summary.randevular}"></strong></div>
+    <div class="stat"><span>Açık şikâyet</span><strong th:text="${summary.acikSikayetler}"></strong></div>
+  </div>
+  <div class="stack">
+    <section class="panel"><h2>Örnek müşteri şikâyetleri</h2>
+      <p class="empty" th:if="${#lists.isEmpty(complaints)}">Henüz şikâyet bulunmuyor.</p>
+      <article class="list-row" th:each="c : ${complaints}"><div>
+        <h3 th:text="${c.konu}"></h3><p th:text="${c.aciklama}"></p><p class="muted" th:text="${c.durum + ' · ' + c.zaman}"></p>
+        <form th:action="@{/business-calendar/operations/complaints/{id}(id=${c.id})}" method="post">
+          <label class="field">Durum <select name="durum"><option value="IN_REVIEW">İnceleniyor</option><option value="RESOLVED">Çözüldü</option></select></label>
+          <label class="field">Yanıt <textarea name="yanit" maxlength="4000" required th:text="${c.yanit}"></textarea></label>
+          <div class="actions"><button>Yanıtı kaydet</button></div>
+        </form>
+      </div></article>
+    </section>
+    <section class="panel"><h2>İşletme kategorileri</h2>
+      <article class="list-row" th:each="c : ${categories}"><div><h3 th:text="${c.ad}"></h3><p class="muted" th:text="${c.aciklama}"></p>
+        <details><summary>Kategoriyi düzenle</summary>
+          <form th:action="@{/business-calendar/operations/categories}" method="post">
+            <input type="hidden" name="id" th:value="${c.id}">
+            <label class="field">Ad <input name="ad" maxlength="120" required th:value="${c.ad}"></label>
+            <label class="field">Açıklama <input name="aciklama" maxlength="2000" th:value="${c.aciklama}"></label>
+            <div class="actions"><button>Kaydet</button></div>
+          </form>
+        </details>
+      </div></article>
+      <div class="divider"></div><h3>Kategori ekle</h3>
+      <form th:action="@{/business-calendar/operations/categories}" method="post">
+        <label class="field">Ad <input name="ad" maxlength="120" required></label>
+        <label class="field">Açıklama <input name="aciklama" maxlength="2000"></label>
+        <div class="actions"><button>Kategori ekle</button></div>
+      </form>
+    </section>
+  </div>
+</main><style th:replace="~{fragments/queueflow-style :: styles}"></style></body></html>
+

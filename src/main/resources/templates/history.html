@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QueueFlow | Randevu geçmişi</title></head>
+<body><a class="skip" href="#main">İçeriğe geç</a><div class="shell">
+<aside th:replace="~{fragments/sidebar :: sidebar('bookings')}"></aside>
+<div class="workspace"><header class="topbar"><div class="crumb">Müşteri alanı / <strong>Randevu geçmişi</strong></div><div class="profile"><span class="avatar" aria-hidden="true">Q</span> Örnek müşteri</div></header>
+<main id="main" class="content"><section class="hero"><span class="eyebrow">Müşteri alanı</span><h1>Randevu geçmişi</h1><p>Randevunun durum değişikliklerini tarih sırasıyla görün.</p></section>
+<p role="status" th:if="${mesaj}" th:text="${mesaj}"></p><section class="panel"><h2>Durum hareketleri</h2>
+<p class="empty" th:if="${#lists.isEmpty(history)}">Geçmiş kaydı bulunamadı.</p>
+<article class="list-row" th:each="h : ${history}"><div><h3 th:text="${h.sonraki}"></h3><p class="muted" th:text="${h.zaman}"></p>
+<p th:if="${h.not != null}" th:text="${h.not}"></p></div></article>
+<div class="actions"><a class="button secondary" th:href="@{/business-calendar}">Randevularıma dön</a></div></section></main></div></div>
+<style th:replace="~{fragments/queueflow-style :: styles}"></style></body></html>
+

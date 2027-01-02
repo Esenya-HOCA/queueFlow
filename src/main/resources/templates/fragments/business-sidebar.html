@@ -1,0 +1,18 @@
+<aside class="sidebar business-sidebar" th:fragment="sidebar(active, business, date)" xmlns:th="http://www.thymeleaf.org">
+  <a class="brand" th:href="@{/business-calendar/workspace}">
+    <span class="brand-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 5 3 3 6-6"/></svg></span>
+    <span>QueueFlow <small class="brand-sub">İşletme yönetimi</small></span>
+  </a>
+  <nav aria-label="İşletme gezinmesi">
+    <p class="nav-caption">İşletme çalışma alanı</p>
+    <div class="nav-links">
+      <a th:each="item : ${tabs}"
+         th:href="@{/business-calendar/workspace(isletme=${business != null ? business.id : null},gun=${date},sekme=${item})}"
+         th:attr="aria-current=${active == item ? 'page' : null}">
+        <span class="nav-dot" aria-hidden="true"></span>
+        <span th:text="${item == 'agenda' ? 'Günlük ajanda' : (item == 'services' ? 'Hizmet yönetimi' : (item == 'team' ? 'Ekip ve izinler' : (item == 'hours' ? 'Çalışma saatleri' : 'İşletme profili')))}"></span>
+      </a>
+    </div>
+  </nav>
+  <div class="side-note"><strong th:text="${business != null ? business.ad : 'İşletme alanı'}"></strong>Yerel işletme çalışma alanı</div>
+</aside>

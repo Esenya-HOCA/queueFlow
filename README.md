@@ -4,6 +4,24 @@ Java 17, Spring Boot ve PostgreSQL ile geliştirilen randevu uygulaması ve CI/C
 
 ## Yerel çalışma
 
+Docker ile hazır yerel çalışma alanını açmak için güncel paketi oluşturup dağıtımı başlatın.
+
+~~~powershell
+mvn -B -ntp -DskipTests package
+docker compose -p queueflow-deploy-test -f compose.ci.yaml up -d --build --wait
+~~~
+
+- [İşletmeleri keşfet](http://localhost:8080/business-calendar/explore) üzerinden hizmetleri inceleyip randevu alın.
+- [Randevularım](http://localhost:8080/business-calendar) üzerinden kayıtları yönetin.
+- [Bildirimler](http://localhost:8080/business-calendar/notifications) üzerinden son işlem bildirimlerini görün.
+- [Profilim](http://localhost:8080/business-calendar/profile) ve [Şikâyetlerim](http://localhost:8080/business-calendar/complaints) üzerinden örnek müşteri işlemlerini kullanın.
+- [İşletme paneli](http://localhost:8080/business-calendar/workspace) üzerinden günlük ajandayı, hizmet kataloğunu, ekibi, izinleri ve çalışma saatlerini yönetin.
+- [Yerel operasyon görünümü](http://localhost:8080/business-calendar/operations) üzerinden özetleri, örnek şikâyet yanıtlarını ve kategorileri yönetin.
+
+Yerel katalogda Mavi Studio, Kent Oto, Lale Pilates, Mercek Optik, Nefes Akademi, Pati Bakım Evi, Rota Bisiklet ve Vera Seramik bulunur. Müşteri ekranı örnek müşteriyi kullanır. Genel kullanıma açılacak bir ürün için gerçek kullanıcı ve işletme süreçleri ayrıca tamamlanmalıdır.
+
+Yerel dağıtımı durdurmak için `docker compose -p queueflow-deploy-test -f compose.ci.yaml stop` komutunu kullanın.
+
 JDK 17, Maven ve Docker gerekir. Docker ile PostgreSQL'i başlatıp uygulamayı çalıştırın.
 
 ~~~powershell

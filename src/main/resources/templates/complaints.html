@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QueueFlow | Şikâyetlerim</title></head>
+<body><a class="skip" href="#main">İçeriğe geç</a><div class="shell">
+<aside th:replace="~{fragments/sidebar :: sidebar('complaints')}"></aside>
+<div class="workspace"><header class="topbar"><div class="crumb">Müşteri alanı / <strong>Şikâyetlerim</strong></div><div class="profile"><span class="avatar" aria-hidden="true">Q</span> Örnek müşteri</div></header>
+<main id="main" class="content"><section class="hero"><span class="eyebrow">Müşteri alanı</span><h1>Şikâyetlerim</h1><p>Geri bildiriminizi iletin ve yanıt durumunu takip edin.</p></section>
+<p role="status" th:if="${mesaj}" th:text="${mesaj}"></p><div class="stack">
+<section class="panel"><h2>Yeni şikâyet</h2><form th:action="@{/business-calendar/complaints}" method="post">
+<div class="fields">
+<div class="field"><label for="subject">Konu</label><input id="subject" name="konu" maxlength="180" required></div>
+<div class="field"><label for="related">İlgili randevu (isteğe bağlı)</label><select id="related" name="randevu">
+<option value="">Randevu seçilmedi</option><option th:each="b : ${bookings}" th:value="${b.id}" th:text="${b.isletme + ' · ' + b.hizmet + ' · ' + b.baslangic}"></option>
+</select></div>
+<div class="field"><label for="detail">Açıklama</label><textarea id="detail" name="aciklama" maxlength="4000" rows="4" required></textarea></div>
+</div><div class="actions"><button>Şikâyeti gönder</button></div></form></section>
+<section class="panel"><h2>Şikâyet kayıtları</h2><p class="empty" th:if="${#lists.isEmpty(complaints)}">Henüz şikâyet kaydınız yok.</p>
+<article class="list-row" th:each="c : ${complaints}"><div><h3 th:text="${c.konu}"></h3><p th:text="${c.aciklama}"></p>
+<p class="muted" th:text="${c.zaman}"></p><p th:if="${c.yanit != null}" th:text="${c.yanit}"></p></div>
+<span class="badge" th:text="${c.durum == 'OPEN' ? 'Açık' : (c.durum == 'IN_REVIEW' ? 'İnceleniyor' : 'Çözüldü')}"></span></article>
+</section></div></main></div></div>
+<style th:replace="~{fragments/queueflow-style :: styles}"></style></body></html>
+

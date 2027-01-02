@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QueueFlow | Bildirimler</title></head>
+<body><a class="skip" href="#main">İçeriğe geç</a>
+<div class="shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('notifications')}"></aside>
+  <div class="workspace">
+    <header class="topbar"><div class="crumb">Müşteri alanı / <strong>Bildirimler</strong></div><div class="profile"><span class="avatar" aria-hidden="true">Q</span> Örnek müşteri</div></header>
+    <main id="main" class="content">
+      <section class="hero"><span class="eyebrow">Gelen kutusu</span><h1>Bildirimler</h1><p>Randevu değişikliklerini ve işlem geçmişinizi takip edin.</p></section>
+      <p role="status" th:if="${mesaj}" th:text="${mesaj}"></p>
+      <section class="panel"><h2>Son bildirimler</h2><p class="muted">En yeni 50 kayıt gösterilir.</p>
+        <p class="empty" th:if="${#lists.isEmpty(notifications)}">Henüz bildiriminiz yok.</p>
+        <article class="list-row" th:each="n : ${notifications}"><div><h3 th:text="${n.baslik}"></h3><p th:text="${n.icerik}"></p><p class="muted" th:text="${n.zaman}"></p></div>
+          <span class="badge" th:if="${n.okundu}">Okundu</span>
+          <form th:unless="${n.okundu}" th:action="@{/business-calendar/notifications/{id}/read(id=${n.id})}" method="post"><button class="secondary">Okundu işaretle</button></form>
+        </article>
+      </section>
+    </main>
+  </div>
+</div>
+<style th:replace="~{fragments/queueflow-style :: styles}"></style>
+</body></html>
+

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QueueFlow | Profilim</title></head>
+<body><a class="skip" href="#main">İçeriğe geç</a><div class="shell">
+<aside th:replace="~{fragments/sidebar :: sidebar('profile')}"></aside>
+<div class="workspace"><header class="topbar"><div class="crumb">Müşteri alanı / <strong>Profilim</strong></div><div class="profile"><span class="avatar" aria-hidden="true">Q</span> Örnek müşteri</div></header>
+<main id="main" class="content"><section class="hero"><span class="eyebrow">Müşteri alanı</span><h1>Profilim</h1><p>İletişim ve profil bilgilerinizi güncelleyin.</p></section>
+<p role="status" th:if="${mesaj}" th:text="${mesaj}"></p><section class="panel"><h2>Profil bilgileri</h2>
+<form th:action="@{/business-calendar/profile}" method="post">
+<div class="fields">
+<div class="field"><label for="first">Ad</label><input id="first" name="ad" maxlength="100" required th:value="${profile.ad}"></div>
+<div class="field"><label for="last">Soyad</label><input id="last" name="soyad" maxlength="100" required th:value="${profile.soyad}"></div>
+<div class="field"><label for="phone">Telefon</label><input id="phone" name="telefon" type="tel" maxlength="40" th:value="${profile.telefon}"></div>
+</div><div class="actions"><button>Profili kaydet</button></div></form></section></main></div></div>
+<style th:replace="~{fragments/queueflow-style :: styles}"></style></body></html>
+

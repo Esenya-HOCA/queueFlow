@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QueueFlow | İşletme paneli</title></head>
+<body>
+<a class="skip" href="#main">İçeriğe geç</a>
+<div class="shell">
+  <aside th:replace="~{fragments/business-sidebar :: sidebar(${section}, ${business}, ${date})}"></aside>
+  <div class="workspace">
+    <header class="topbar"><div class="crumb">İşletme alanı / <strong>İşletme paneli</strong></div><div class="profile"><span class="avatar" aria-hidden="true">İ</span> Örnek işletme</div></header>
+    <main id="main" class="content">
+      <section class="hero"><span class="eyebrow">İşletme çalışma alanı</span><h1>İşletme paneli</h1><p>Günlük ajandayı, hizmetleri ve çalışma düzenini tek yerden yönetin.</p></section>
+      <p role="status" th:if="${panelMesaj}" th:text="${panelMesaj}"></p>
+      <p class="empty" th:if="${business == null}">Henüz örnek işletme bulunmuyor.</p>
+      <div th:if="${business != null}">
+        <section class="panel workspace-picker">
+          <form action="/business-calendar/workspace" method="get" class="fields">
+            <div class="field"><label for="workspace-business">İşletme</label>
+              <select id="workspace-business" name="isletme"><option th:each="b : ${businesses}" th:value="${b.id}" th:text="${b.ad}" th:selected="${b.id == business.id}"></option></select>
+            </div>
+            <div class="field"><label for="workspace-date">Ajanda tarihi</label><input id="workspace-date" type="date" name="gun" th:value="${date}" required></div>
+            <input type="hidden" name="sekme" th:value="${section}">
+            <div class="actions"><button>Görüntüle</button></div>
+          </form>
+        </section>
+        <div class="workspace-section-gap"></div>
+        <section th:if="${section == 'agenda'}">
+          <div class="stats">
+            <div class="stat"><span>Günün kayıtları</span><strong th:text="${#lists.size(agenda)}"></strong></div>
+            <div class="stat"><span>Onaylı</span><strong th:text="${confirmed}"></strong></div>
+            <div class="stat"><span>Tamamlandı</span><strong th:text="${completed}"></strong></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h2>Günlük ajanda</h2><p class="muted" th:text="${business.ad + ' · ' + date + ' · ' + business.bolge}"></p></div></div>
+            <div class="actions date-nav">
+              <a class="button secondary" th:href="@{/business-calendar/workspace(isletme=${business.id},gun=${date.minusDays(1)},sekme='agenda')}">← Önceki gün</a>
+              <a class="button secondary" th:href="@{/business-calendar/workspace(isletme=${business.id},gun=${date.plusDays(1)},sekme='agenda')}">Sonraki gün →</a>
+            </div>
+            <p class="empty" th:if="${#lists.isEmpty(agenda)}">Bu gün için randevu bulunmuyor. Başka bir tarih seçebilirsiniz.</p>
+            <div class="agenda-row" th:each="a : ${agenda}">
+              <div class="agenda-time"><strong th:text="${a.baslangic}"></strong><span th:text="${a.bitis}"></span></div>
+              <div><h3 th:text="${a.hizmet}"></h3><p class="muted" th:text="${a.musteri + ' · ' + a.calisan}"></p>
+                <p class="muted" th:if="${a.not != null and !#strings.isEmpty(a.not)}" th:text="${a.not}"></p>
+              </div>
+              <div class="row-end"><span class="badge" th:attr="data-status=${a.durum}" th:text="${a.durum == 'CONFIRMED' ? 'Onaylandı' : (a.durum == 'COMPLETED' ? 'Tamamlandı' : 'İptal edildi')}"></span>
+                <form th:if="${a.durum == 'CONFIRMED'}" th:action="@{/business-calendar/workspace/complete/{id}(id=${a.id})}" method="post">
+                  <input type="hidden" name="isletme" th:value="${business.id}"><button class="secondary">Tamamla</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="panel" th:if="${section == 'services'}">
+          <h2>Hizmet kataloğu</h2><p class="muted">Aktif hizmetler müşteri takviminde görünür.</p>
+          <p class="empty" th:if="${#lists.isEmpty(services)}">Henüz hizmet eklenmedi.</p>
+          <div class="list-row" th:each="s : ${services}">
+            <div><h3 th:text="${s.ad}"></h3><p class="muted" th:text="${s.dakika + ' dk · ' + s.fiyat + ' ' + s.para}"></p>
+              <p class="muted" th:if="${s.aciklama != null}" th:text="${s.aciklama}"></p>
+              <details><summary>Hizmeti düzenle</summary>
+                <form th:action="@{/business-calendar/workspace/services/{id}/edit(id=${s.id})}" method="post">
+                  <input type="hidden" name="isletme" th:value="${business.id}">
+                  <div class="fields">
+                    <label class="field">Hizmet adı <input name="ad" th:value="${s.ad}" maxlength="160" required></label>
+                    <label class="field">Süre (dk) <input name="dakika" type="number" min="5" max="480" th:value="${s.dakika}" required></label>
+                    <label class="field">Fiyat <input name="fiyat" type="number" min="0" step=".01" th:value="${s.fiyat}" required></label>
+                    <label class="field">Açıklama <input name="aciklama" maxlength="2000" th:value="${s.aciklama}"></label>
+                  </div><div class="actions"><button>Değişiklikleri kaydet</button></div>
+                </form>
+              </details>
+            </div>
+            <form th:action="@{/business-calendar/workspace/services/{id}(id=${s.id})}" method="post">
+              <input type="hidden" name="isletme" th:value="${business.id}"><input type="hidden" name="etkin" th:value="${!s.etkin}">
+              <button class="secondary" th:text="${s.etkin ? 'Pasife al' : 'Aktifleştir'}"></button>
+            </form>
+          </div>
+          <div class="divider"></div><h3>Yeni hizmet ekle</h3>
+          <form th:action="@{/business-calendar/workspace/services}" method="post">
+            <input type="hidden" name="isletme" th:value="${business.id}">
+            <div class="fields">
+              <div class="field"><label for="service-name">Hizmet adı</label><input id="service-name" name="ad" maxlength="160" required></div>
+              <div class="field"><label for="duration">Süre (dakika)</label><input id="duration" name="dakika" type="number" min="5" max="480" value="30" required></div>
+              <div class="field"><label for="price">Fiyat (TRY)</label><input id="price" name="fiyat" type="number" min="0" step=".01" required></div>
+              <div class="field"><label for="description">Açıklama</label><input id="description" name="aciklama" maxlength="2000"></div>
+            </div><div class="actions"><button>Hizmet ekle</button></div>
+          </form>
+        </section>
+        <section class="panel" th:if="${section == 'team'}">
+          <h2>Çalışan ekibi</h2><p class="muted">İşletmeye bağlı çalışanlar ve görevleri.</p>
+          <p class="empty" th:if="${#lists.isEmpty(team)}">Henüz çalışan bulunmuyor.</p>
+          <div class="list-row" th:each="e : ${team}"><div><h3 th:text="${e.ad}"></h3><p class="muted" th:text="${e.unvan}"></p>
+            <details><summary>Çalışanı düzenle</summary>
+              <form th:action="@{/business-calendar/workspace/team/{id}(id=${e.id})}" method="post">
+                <input type="hidden" name="isletme" th:value="${business.id}">
+                <label class="field">Unvan <input name="unvan" maxlength="120" required th:value="${e.unvan}"></label>
+                <label class="check"><input type="checkbox" name="etkin" value="true" th:checked="${e.etkin}"> Aktif</label>
+                <button>Kaydet</button>
+              </form>
+            </details></div><span class="badge" th:text="${e.etkin ? 'Aktif' : 'Pasif'}"></span></div>
+          <div class="divider"></div>
+          <h2>İzin planı</h2><p class="muted">Onaylanan izinler uygun saat hesaplamasına yansır.</p>
+          <p class="empty" th:if="${#lists.isEmpty(leaves)}">Henüz izin kaydı bulunmuyor.</p>
+          <div class="list-row" th:each="l : ${leaves}">
+            <div><h3 th:text="${l.calisan}"></h3><p class="muted" th:text="${l.baslangic + ' – ' + l.bitis}"></p>
+              <p class="muted" th:text="${l.durum == 'APPROVED' ? 'Onaylı' : 'İptal edildi'}"></p></div>
+            <form th:if="${l.durum == 'APPROVED'}" th:action="@{/business-calendar/workspace/leaves/{id}(id=${l.id})}" method="post">
+              <input type="hidden" name="isletme" th:value="${business.id}"><button class="secondary">İzni kaldır</button>
+            </form>
+          </div>
+          <div class="divider"></div><h3>İzin ekle</h3>
+          <form th:action="@{/business-calendar/workspace/leaves}" method="post">
+            <input type="hidden" name="isletme" th:value="${business.id}">
+            <div class="fields">
+              <div class="field"><label for="leave-employee">Çalışan</label><select id="leave-employee" name="calisan" required>
+                <option th:each="e : ${team}" th:if="${e.etkin}" th:value="${e.id}" th:text="${e.ad}"></option>
+              </select></div>
+              <div class="field"><label for="leave-reason">Açıklama</label><input id="leave-reason" name="neden" maxlength="2000"></div>
+              <div class="field"><label for="leave-start">Başlangıç</label><input id="leave-start" name="baslangic" type="datetime-local" required></div>
+              <div class="field"><label for="leave-end">Bitiş</label><input id="leave-end" name="bitis" type="datetime-local" required></div>
+            </div><div class="actions"><button th:disabled="${#lists.isEmpty(team)}">İzni kaydet</button></div>
+          </form>
+        </section>
+        <section class="panel" th:if="${section == 'profile'}">
+          <h2>İşletme profili</h2><p class="muted">Bu bilgiler işletme rehberine yansır.</p>
+          <form th:action="@{/business-calendar/workspace/profile}" method="post">
+            <input type="hidden" name="isletme" th:value="${business.id}">
+            <div class="fields">
+              <label class="field">İşletme adı <input name="ad" maxlength="180" required th:value="${businessProfile.ad}"></label>
+              <label class="field">Adres <input name="adres" maxlength="2000" required th:value="${businessProfile.adres}"></label>
+              <label class="field">Telefon <input name="telefon" maxlength="40" th:value="${businessProfile.telefon}"></label>
+              <label class="field">Açıklama <input name="aciklama" maxlength="4000" th:value="${businessProfile.aciklama}"></label>
+            </div><div class="actions"><button>Profili kaydet</button></div>
+          </form>
+        </section>
+        <section class="panel" th:if="${section == 'hours'}">
+          <h2>Çalışma saatleri</h2><p class="muted">Günlük çalışma aralığı randevu uygunluğuna yansır.</p>
+          <div class="hours-row" th:each="h : ${hours}">
+            <form th:action="@{/business-calendar/workspace/hours}" method="post" class="hours-form">
+              <input type="hidden" name="isletme" th:value="${business.id}"><input type="hidden" name="gun" th:value="${h.gun}">
+              <strong th:text="${h.ad}"></strong>
+              <div class="field"><label th:for="${'open-'+h.gun}">Açılış</label><input type="time" name="acilis" th:id="${'open-'+h.gun}" th:value="${h.mesai.acilis}" required></div>
+              <div class="field"><label th:for="${'close-'+h.gun}">Kapanış</label><input type="time" name="kapanis" th:id="${'close-'+h.gun}" th:value="${h.mesai.kapanis}" required></div>
+              <label class="check"><input type="checkbox" name="etkin" value="true" th:checked="${h.mesai.etkin}"> Açık</label>
+              <button class="secondary" th:disabled="${h.coklu}">Kaydet</button>
+            </form><p class="muted" th:if="${h.coklu}">Bu gün birden fazla aralık içeriyor.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+<style th:replace="~{fragments/queueflow-style :: styles}"></style>
+</body></html>
+

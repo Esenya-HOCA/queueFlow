@@ -12,11 +12,14 @@ class IsletmeTakvimiControllerTest {
     private final UUID business = UUID.randomUUID(), service = UUID.randomUUID(), employee = UUID.randomUUID(), booking = UUID.randomUUID();
     private final Instant start = Instant.parse("2030-01-07T06:00:00Z");
     private boolean empty, fail;
+    private LocalDate firstAvailable;
     private final RandevuIslemleri fake = new RandevuIslemleri(null,Clock.systemUTC()) {
         @Override public List<Isletme> isletmeler() { return empty ? List.of() : List.of(new Isletme(business,"Studio","İstanbul","Europe/Istanbul")); }
         @Override public List<Hizmet> hizmetler(UUID id) { return List.of(new Hizmet(service,"Kesim",30,BigDecimal.TEN,"TRY")); }
         @Override public List<Calisan> calisanlar(UUID id) { return List.of(new Calisan(employee,"Ada")); }
-        @Override public List<Instant> musait(UUID s, UUID e, LocalDate d) { return List.of(start); }
+        @Override public List<Instant> musait(UUID s, UUID e, LocalDate d) {
+            return firstAvailable != null && d.isBefore(firstAvailable) ? List.of() : List.of(start);
+        }
         @Override public List<Instant> yenidenPlanlamaSaatleri(UUID c, UUID id, LocalDate d) { return List.of(start); }
         @Override public List<Randevu> listele(UUID c) { return List.of(new Randevu(booking,"Studio","Kesim","Ada",start,start.plusSeconds(1800),"CONFIRMED","Europe/Istanbul")); }
         @Override public UUID olustur(UUID c, UUID s, UUID e, Instant t, String note) { if (fail) throw new IllegalArgumentException(); return booking; }
@@ -37,6 +40,17 @@ class IsletmeTakvimiControllerTest {
         var model = new ExtendedModelMap();
         assertEquals("business-calendar",controller.ekran(null,null,null,null,null,null,model));
         assertEquals(List.of(),model.get("isletmeler"));
+    }
+    @Test void ilkAcilistaUygunGunSecilirAmaKullaniciTarihiKorunur() {
+        firstAvailable = LocalDate.of(2030,1,10);
+        var model = new ExtendedModelMap();
+        controller.ekran(null,null,null,null,null,null,model);
+        assertEquals(firstAvailable,model.get("gun"));
+        assertFalse(((List<?>)model.get("saatler")).isEmpty());
+        var selected = LocalDate.of(2030,1,8);
+        controller.ekran(null,null,null,selected,null,null,model);
+        assertEquals(selected,model.get("gun"));
+        assertEquals(List.of(),model.get("saatler"));
     }
     @Test void randevuVeDurumMesajlari() {
         var redirect = new RedirectAttributesModelMap();

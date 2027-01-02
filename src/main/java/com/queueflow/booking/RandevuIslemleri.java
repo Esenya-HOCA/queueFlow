@@ -19,6 +19,7 @@ public class RandevuIslemleri {
     public record Calisan(UUID id, String ad) {}
     public record Randevu(UUID id, String isletme, String hizmet, String calisan,
                           Instant baslangic, Instant bitis, String durum, String bolge) {}
+    public record GecmisSatiri(String onceki, String sonraki, String not, Instant zaman) {}
     private record Plan(UUID isletme, int dakika, ZoneId bolge) {}
     private final JdbcTemplate db;
     private final Clock clock;
@@ -145,6 +146,13 @@ public class RandevuIslemleri {
             where a.customer_id=? order by a.starts_at desc
             """, (r,n) -> new Randevu(r.getObject(1,UUID.class),r.getString(2),r.getString(3),r.getString(4),
                 r.getTimestamp(5).toInstant(),r.getTimestamp(6).toInstant(),r.getString(7),r.getString(8)),musteri);
+    }
+    public List<GecmisSatiri> gecmis(UUID musteri, UUID randevu) {
+        return db.query("""
+            select h.from_status,h.to_status,h.note,h.changed_at
+            from appointment_status_history h join appointments a on a.id=h.appointment_id
+            where a.customer_id=? and a.id=? order by h.changed_at,h.id
+            """,(r,n)->new GecmisSatiri(r.getString(1),r.getString(2),r.getString(3),r.getTimestamp(4).toInstant()),musteri,randevu);
     }
     @Transactional
     public void degerlendir(UUID musteri, UUID id, int puan, String yorum) {

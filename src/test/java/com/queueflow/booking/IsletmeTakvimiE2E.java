@@ -20,6 +20,7 @@ class IsletmeTakvimiE2E {
         if (Boolean.getBoolean("qf.chrome.noSandbox")) options.addArguments("--no-sandbox");
         browser = new ChromeDriver(options);
         wait = new WebDriverWait(browser,Duration.ofSeconds(20));
+        wait.ignoring(StaleElementReferenceException.class);
         LocalDate day = LocalDate.now(ZoneId.of("Europe/Istanbul")).plusDays(7)
             .with(java.time.temporal.TemporalAdjusters.next(DayOfWeek.MONDAY));
         browser.get("http://localhost:"+port+"/business-calendar?gun="+day);

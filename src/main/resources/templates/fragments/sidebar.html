@@ -1,0 +1,16 @@
+<aside class="sidebar" th:fragment="sidebar(active)" xmlns:th="http://www.thymeleaf.org">
+  <a class="brand" th:href="@{/business-calendar}">
+    <span class="brand-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 5 3 3 6-6"/></svg></span> QueueFlow
+  </a>
+  <nav aria-label="Ana gezinme">
+    <p class="nav-caption">Müşteri alanı</p>
+    <div class="nav-links">
+      <a th:href="@{/business-calendar/explore}" th:attr="aria-current=${active == 'explore' ? 'page' : null}"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>İşletmeleri keşfet</a>
+      <a th:href="@{/business-calendar}" th:attr="aria-current=${active == 'bookings' ? 'page' : null}"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h8"/></svg>Randevularım</a>
+      <a th:href="@{/business-calendar/notifications}" th:attr="aria-current=${active == 'notifications' ? 'page' : null}"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-9 12h6"/></svg>Bildirimler</a>
+      <a th:href="@{/business-calendar/complaints}" th:attr="aria-current=${active == 'complaints' ? 'page' : null}"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4zM8 8h8m-8 4h5"/></svg>Şikâyetlerim</a>
+      <a th:href="@{/business-calendar/profile}" th:attr="aria-current=${active == 'profile' ? 'page' : null}"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profilim</a>
+    </div>
+  </nav>
+  <div class="side-note"><strong>Müşteri alanı</strong>Hizmetleri keşfedin ve randevularınızı takip edin.</div>
+</aside>

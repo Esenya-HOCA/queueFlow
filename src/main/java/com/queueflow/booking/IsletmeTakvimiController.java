@@ -47,11 +47,19 @@ public class IsletmeTakvimiController {
         var e = employees.stream().filter(x -> x.id().equals(calisan)).findFirst().orElseGet(() -> employees.stream().findFirst().orElse(null));
         ZoneId zone = ZoneId.of(b.bolge());
         LocalDate date = gun == null ? LocalDate.now(clock.withZone(zone)).plusDays(1) : gun;
+        List<Instant> available = s == null || e == null ? List.of() : islemler.musait(s.id(),e.id(),date);
+        // When opening the page, show the next available day if tomorrow is closed.
+        // Keep an explicitly selected date unchanged.
+        if (gun == null && s != null && e != null) {
+            for (int i = 0; available.isEmpty() && i < 13; i++) {
+                date = date.plusDays(1);
+                available = islemler.musait(s.id(),e.id(),date);
+            }
+        }
         model.addAttribute("isletme",b); model.addAttribute("hizmetler",services);
         model.addAttribute("calisanlar",employees); model.addAttribute("hizmet",s);
         model.addAttribute("calisan",e); model.addAttribute("gun",date);
-        model.addAttribute("saatler",s == null || e == null ? List.of() :
-            islemler.musait(s.id(),e.id(),date).stream().map(t -> new Saat(t.toString(),
+        model.addAttribute("saatler",available.stream().map(t -> new Saat(t.toString(),
                 DateTimeFormatter.ofPattern("HH:mm").withZone(zone).format(t))).toList());
         return "business-calendar";
     }
