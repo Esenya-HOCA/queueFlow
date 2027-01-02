@@ -129,7 +129,7 @@ public class RandevuIslemleri {
     }
     @Transactional
     public void degistir(UUID musteri, UUID id, String hedef) {
-        if (!Set.of("CANCELLED","COMPLETED").contains(hedef)) throw new IllegalArgumentException("Geçersiz durum.");
+        if (hedef == null || !Set.of("CANCELLED","COMPLETED").contains(hedef)) throw new IllegalArgumentException("Geçersiz durum.");
         var rows = db.queryForList("select status,starts_at from appointments where id=? and customer_id=? for update",id,musteri);
         if (rows.isEmpty() || !"CONFIRMED".equals(rows.get(0).get("status"))) throw new IllegalArgumentException("Randevu bulunamadı veya durum değiştirilemez.");
         Instant baslangic = ((Timestamp) rows.get(0).get("starts_at")).toInstant();
